@@ -17,7 +17,7 @@ window.WD_TESTKEYS=TEST;
 var DEV={KeyB:1,KeyI:1,KeyF:1,Backquote:1,KeyL:1,KeyH:1,KeyO:1,F4:1,F6:1,F7:1,F8:1,F9:1};
 var typing=function(t){return t&&(t.isContentEditable||/^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName))};
 var touchy=false;try{touchy=matchMedia('(pointer:coarse)').matches||navigator.maxTouchPoints>1}catch(e){}
-function inBotDuel(){try{return typeof state!=='undefined'&&state==='play'&&!!window.FIGHT&&!(window.WD_HUB&&WD_HUB.on)&&!(window.WD_NET&&WD_NET.on)&&!(window.WD_SCHOOL&&WD_SCHOOL.on)}catch(e){return false}}
+function inBotDuel(){try{return typeof state!=='undefined'&&state==='play'&&!!window.FIGHT&&!(window.WD_HUB&&WD_HUB.on&&WD_HUB.mode!=='duel')&&!(window.WD_NET&&WD_NET.on)&&!(window.WD_SCHOOL&&WD_SCHOOL.on)}catch(e){return false}}
 function isPaused(){try{return typeof paused!=='undefined'&&!!paused}catch(e){return false}}
 function setPaused(v){try{paused=v?1:0}catch(e){}}
 (function(){var st=document.createElement('style');st.textContent='#ldtut{display:none!important}';(document.head||document.documentElement).appendChild(st)})();
@@ -13814,6 +13814,7 @@ window.BOT_ELO=BOT_ELO;
   ARENA.elo={r,n,best:Math.max(best,r),last:null,v:2};arenaSave()}catch(e){}})();
 const E=()=>{const a=ARENA.elo||(ARENA.elo={r:START,n:0,best:START,last:null,v:2});return a};
 window.eloOf=id=>BOT_ELO[id];
+window.eloHuman=function(won,b,name,mid){const a=E(),r0=a.r,K=a.n<PROV?K0:K1;b=Math.max(100,Math.min(3000,+b||START));a.r=Math.max(100,r0+K*((won?1:0)-expect(r0,b)));a.n++;a.best=Math.max(a.best,a.r);a.last={opp:'person',name:name||'',won:!!won,d:Math.round(a.r)-Math.round(r0),r:Math.round(a.r),oppElo:b,mid};arenaSave();return Math.round(a.r)};
 window.eloMine=()=>Math.round(E().r);
 const expect=(a,b)=>1/(1+Math.pow(10,(b-a)/400));
 // ---- the duel recorder: one summary per Arena duel
@@ -14080,14 +14081,14 @@ const CR=mkWiz('easy','Young man',{r:'#2a2a31',k:'#18181c',t:'#5e5e66'}),AB=mkWi
 const BM=mkWiz('hard','Battle mage',{r:'#4b4a3e',k:'#2e2d25',t:'#8a7f62',h:'#5b4a38'});BM.opp=A;BM.capeL=40;
 const ALLW=[A,G];
 /* HUB (26 Dec 2026): the hub's camera, pose, light and wind, inside the film because they use its own rig. Nothing new is drawn. js/online/hub.js drives it. */
-{const F=window.WD_HUBFILM={on:false,home:false,u:0,bl:1,br:1,want:{bl:1,br:1},gust:0,rect:()=>({x:hudX(),FW,FH,phone:PHONE_RS,cv}),
+{const F=window.WD_HUBFILM={on:false,bot:false,home:false,u:0,bl:1,br:1,want:{bl:1,br:1},gust:0,rect:()=>({x:hudX(),FW,FH,phone:PHONE_RS,cv}),
   foe:()=>(window.WD_VIEWFLIP?A:G),
   hideFoe(){G.hideT=[];G.visFn=()=>0},
   foeIn(){const t0=T_,w=F.foe();w.visFn=t=>clamp((t-t0-.15)/.6,0,1)},
   idle(on){const t=T_;if(on){if(cl)return;for(const c of A.clips)if(t-c.t0<c.dur)c.dur=Math.max(0,t-c.t0+.2);
       A.clips.push(cl={t0:t,dur:1e9,fi:F.u>.99?.01:.6,fo:.28,mode:'set',ch:{yaw:[[0,-1.2]],hand:[[0,[3,-28,3]]],wand:[[0,[.3,-1,.2]]],aim:[[0,0]],off:[[0,[3,-26,-4]]],twist:[[0,0]],crouch:[[0,0]],weight:[[0,.12],[4,-.1],[8,.12]],wide:[[0,.8]],lean:[[0,[0,0]]]}});look()}
     else if(cl){cl.dur=t-cl.t0+.28;A.lookAt=null;cl=null}},
-  reset(){cl=null;try{A.lookAt=null;A.visFn=G.visFn=null}catch(e){}}};
+  reset(){cl=null;F.bot=false;try{A.lookAt=null;A.visFn=G.visFn=null}catch(e){}}};
 let cl=null,last=0;const look=()=>{if(A.root)A.lookAt=v3(A.root.x+60,70,-300)};
 const cam0=camAt,wg0=wandGlow,off0=offMark,fd0=field,hp0=drawHP,bt0=barTrack,bf0=barFill,bk0=barTicks,sb0=sideBars,mn0=menuName;
 const go=(v,w,d)=>v<w?Math.min(w,v+d):Math.max(w,v-d);
@@ -14108,7 +14109,8 @@ field=function(){fd0.apply(this,arguments);if(!F.on||F.u<=0||!A.root)return;cons
 const side=(f,x,r)=>{const k=(r===undefined?x>FW/2:r)?F.br:F.bl;if(!F.on||k>=1)return f();if(k<=0)return;const a=g.globalAlpha;g.globalAlpha=a*k;f();g.globalAlpha=a};
 barTrack=function(x){const z=arguments;side(()=>bt0.apply(null,z),x)};barFill=function(x){const z=arguments;side(()=>bf0.apply(null,z),x)};barTicks=function(x){const z=arguments;side(()=>bk0.apply(null,z),x)};
 sideBars=function(i,x){const z=arguments;side(()=>sb0.apply(null,z),x)};
-menuName=function(t,X,Y,px,right){const z=arguments;if(F.on&&!right)return mn0.apply(null,z);side(()=>mn0.apply(null,z),X,!!right)};
+menuName=function(t,X,Y,px,right){const z=arguments;if(F.on&&!right)return mn0.apply(null,z);side(()=>{mn0.apply(null,z);if(!F.on||!F.bot)return;          // a small "bot" beside a bot's name
+  const sp=px*.24,a=g.globalAlpha;let w=0;for(const c of t)w+=g.measureText(c).width+sp;g.globalAlpha=a*.62;mn0('bot',X-w-px*.6,Y,px*.82,true);g.globalAlpha=a},X,!!right)};
 }
 
 window.ZZ_WZ=[A,G];   // Zzey: tutorial / crouch need the two film wizards
@@ -20454,7 +20456,7 @@ const over=()=>{try{return pl.hp<=0||en.hp<=0||state==='over'}catch(e){return fa
 const inLadder=()=>!!window.ZZ_ME&&!window.ZZ_SCHOOL&&document.body.classList.contains('live');   // Wand School has its own end cards
 function rating(k){   // the rating change, counted up: "1000 → 1024"
   clearInterval(tw);eEl.textContent='';
-  try{const L=ARENA.elo&&ARENA.elo.last;if(!L||typeof L.r!=='number'||typeof L.d!=='number')return;const r0=L.r-L.d;let t=0;
+  try{const L=ARENA.elo&&ARENA.elo.last;if(!L||typeof L.r!=='number'||typeof L.d!=='number')return;if(window.WD_NET&&WD_NET.on&&L.mid!==WD_NET.mid)return;const r0=L.r-L.d;let t=0;
     const put=v=>{eEl.textContent=r0+' → '+v+'  ('+(L.d>=0?'+':'')+L.d+')'};put(r0);
     tw=setInterval(()=>{t+=1;const v=Math.round(r0+L.d*Math.min(1,t/12));put(v);if(t>=12)clearInterval(tw)},60)}catch(e){}}
 function show(){
@@ -20463,10 +20465,10 @@ function show(){
   el.style.setProperty('--k',k);el.style.setProperty('--g',g);
   tEl.textContent=won?'VICTORY':draw?'DRAW':'DEFEAT';
   let n='';try{n=(window.WD_NET&&WD_NET.on)?WD_NET.oppName():(AR&&AR.opp&&(AR.opp.name||AR.opp.n))||''}catch(e){}
-  vEl.textContent=n?'vs '+n:'';rating();
+  vEl.textContent=n?'vs '+n+(window.WD_HUBFILM&&WD_HUBFILM.bot?' · bot':''):'';rating();
   // NEXT BOT: only when you won, or had already beaten this bot before; and there is a bot above it on the ladder. Both buttons stay where they are; the useful one is filled, an unavailable one is dimmed.
   nextBot=null;try{const C=(window.WD_CASTNOW&&WD_CASTNOW())||(window.STUDIO&&STUDIO.cast)||[],cur=STUDIO.st&&STUDIO.st.right&&STUDIO.st.right.id,i=C.findIndex(c=>c.id===cur),beaten=window.WD_LADLOCK&&WD_LADLOCK.beaten&&WD_LADLOCK.beaten.has(cur);
-    if(!(window.WD_NET&&WD_NET.on)&&!draw&&i>=0&&i+1<C.length&&(won||beaten))nextBot={c:C[i+1],i:i+1}}catch(e){}
+    if(!(window.WD_NET&&WD_NET.on)&&!(window.WD_HUB&&WD_HUB.on)&&!draw&&i>=0&&i+1<C.length&&(won||beaten))nextBot={c:C[i+1],i:i+1}}catch(e){}
   const nb=el.querySelector('#zz-next'),ag=el.querySelector('#zz-again');
   nb.className='btn'+(nextBot?' pri':' off');nb.style.display=(window.WD_NET&&WD_NET.on)?'none':'';ag.className='btn'+(nextBot?'':' pri');
   shown=true;el.classList.add('on');
@@ -21029,7 +21031,7 @@ __WD_SC_BEG__>// WD_NET: online duels with rollback netcode (GGPO style).
 // Needs: WD_SNAP (state save/restore), the recorder hook FE_REC.net, the film hooks (liveConsume / liveRewind), a transport.
 (function(){
 'use strict';
-const VER='wdnet-6';          /* the hub page meets only itself */
+const VER='wdnet-7';          /* the hub page meets only itself */
 const CFG={D:2,MAXRB:14,HASHN:60,SENDN:16,PINGMS:500,LOSTMS:6000};
 try{const q=/[?&]delay=(\d)/.exec(location.search);if(q){CFG.D=+q[1];CFG.fixedD=true}}catch(e){}
 // ---- the state the duel lives in (see WD_SNAP). Candidate roots are every top-level name of the duel's own files;
@@ -21262,7 +21264,7 @@ function bindConn(c){
   c.on('close',()=>{if(c!==ctl&&c!==inp)return;if((state==='fight'||state==='ready')&&!gone){gone=true;if(N.on&&N.onLost)N.onLost();else{status('The other wizard left.');state='idle'}}});
   c.on('error',e=>console.warn('[net] conn',e))}
 function makeT(){T=wrap(o=>{if(ctl&&ctl.open)ctl.send(o)},o=>{if(inp&&inp.open)inp.send(o);else if(ctl&&ctl.open)ctl.send(o)});T.onmsg=onCtl;return T}
-const hello=()=>({y:'hello',v:BUILD,name:myName(),code:myCode(),wiz:myWiz(),wx:myWX(),kit:myKit()});
+const hello=()=>({y:'hello',v:BUILD,name:myName(),code:myCode(),elo:eloMine(),wiz:myWiz(),wx:myWX(),kit:myKit()});
 // no answer in time: say so instead of waiting forever
 function deadline(ms,msg){clearTimeout(timer);timer=setTimeout(()=>{if(state==='joining'||state==='linking'){status(msg);closeAll()}},ms)}
 function host(tries){tries=tries||0;closeAll();state='hosting';gone=false;status(tries?'Opening… (the server still remembers your last visit)':'Opening…');
@@ -21315,6 +21317,7 @@ function onCtl(m){
     status('Connected to <b>'+esc(m.name)+'</b>'+(side===0?'. Starting…':'. The duel is starting…'));
     if(side===0)probe(()=>startHost());else routeCheck();break}
   case 'go':N.delay=m.d||2;N.route=m.r||N.route;startFight(1,m.seed);break;
+  case 'elo':if(peerInfo&&typeof m.r==='number')peerInfo.elo=m.r;break;
   case 'pp':T.send({y:'pr',s:m.s});break;
   case 'pr':if(PR)PR.push(performance.now()-m.s);break;
   case 'again?':if(side===0&&Date.now()-lastStart>3000)again();break;
@@ -21410,7 +21413,7 @@ function closeLobby(){closeAll();hideLobby();if(from==='legacy'){try{WD_LEGACY.s
 // your duels against each friend (wins - losses), counted once per duel when both phones agree on the KO
 let counted=null;
 WD_SCHED.iv('net-ko',{owner:'services',when:()=>N.on},()=>{try{if(!N.on||N.phase!=='live'||counted===N.mid||!peerInfo)return;if(!(pl.hp<=0||en.hp<=0)||!N.koOK())return;
-  counted=N.mid;const mine=N.side===0?pl:en,theirs=N.side===0?en:pl;if(mine.hp<=0&&theirs.hp<=0)return;
+  counted=N.mid;const mine=N.side===0?pl:en,theirs=N.side===0?en:pl;if(mine.hp<=0&&theirs.hp<=0)return;try{const r=eloHuman(theirs.hp<=0,peerInfo.elo,peerInfo.name,N.mid);if(T)T.send({y:'elo',r},true)}catch(e){console.warn('[net] rating',e)}
   const F=friends(),f=F.find(x=>x.code===peerInfo.code);if(!f)return;if(theirs.hp<=0)f.w=(f.w||0)+1;else f.l=(f.l||0)+1;ls.set('wd_net_friends',F)}catch(e){}},500);
 // Legacy gets a FRIENDS button next to MENU: the same Online screen, opened from there
 function legacyHook(){const L=document.getElementById('legacy');const top=L&&L.querySelector('.top');if(!top){setTimeout(legacyHook,500);return}if(top.querySelector('.wdfr'))return;
@@ -26289,14 +26292,19 @@ H.open=function(msg){          // home, from anywhere
   set('home');F.idle(true);WD_ROUTER.go('hub');lay();if(msg)note(msg);if(back)try{WD_TOUCH.releaseAll()}catch(e){}};
 const clearVeil=()=>{const h=WD_MENU.handlers.duel;try{menuBack.call(WD_MENU)}finally{WD_MENU.handlers.duel=h}};
 H.close=function(){if(!H.on)return;leaveGround();F.reset();F.u=0;F.bl=F.br=1;set('off')};
-function look(w){what=w;if(!prac)ground();set('look');F.idle(false);WD_ROUTER.go('fight');lay();say('Move and cast while you wait.')}
+const BOT_AFTER=20;let botAt=0;const met=[];
+function look(w){what=w;botAt=w==='any'?performance.now()+BOT_AFTER*1000:0;if(!prac)ground();set('look');F.idle(false);WD_ROUTER.go('fight');lay();say(w==='any'?'Move and cast while you wait. After '+BOT_AFTER+' seconds a bot steps in.':'Move and cast while you wait.')}
+// nobody came: a bot near our own rating takes the place. It is the bot of the ladder, with its own mind, and the rating moves as it does there
+function pick(){const me=eloMine(),r=c=>BOT_ELO[c.id]!==undefined?BOT_ELO[c.id]:+c.elo||0,C=WD_CASTNOW().filter(c=>c.id!=='shadow'&&r(c)>0&&!met.includes(c.id)).sort((a,b)=>Math.abs(r(a)-me)-Math.abs(r(b)-me));return C[Math.floor(Math.random()*Math.min(4,C.length))]}
+function botIn(){const c=pick();if(!c)return;met.push(c.id);if(met.length>3)met.shift();botAt=0;try{O().cancel()}catch(e){}H.starting();F.bot=true;let n='You';try{n=WD_MYNAME()}catch(e){}
+  FIGHT.start(c,{you:n,onLeave(){H.over()}});WD_ROUTER.go('fight')}
 function say(h){q('.say').innerHTML=h}
 function stop(){try{O().cancel()}catch(e){}H.open()}
 
 // ---- what the connection tells us (js/online/lobby.js calls these)
 const BAD=/Could not|Cannot|Nobody|already open|different version|left\.|lost|your own code|6-letter/;
 H.status=function(h){if(!H.on||H.mode==='duel')return;
-  if(BAD.test(h)){if(H.mode==='friend'){H.fnote(h);return}try{O().cancel()}catch(e){}H.open(h);return}
+  if(BAD.test(h)){if(H.mode==='look'&&what==='any'){try{O().cancel()}catch(e){}if(botAt){botAt=Math.min(botAt,performance.now()+3000);say('We cannot reach the other players now. A bot steps in.')}return}if(H.mode==='friend'){H.fnote(h);return}try{O().cancel()}catch(e){}H.open(h);return}
   const m=/^(Connected to <b>.*?<\/b>)/.exec(h);if(m)say(m[1]+'. The duel is starting.');else if(what==='friend'&&/^Waiting\./.test(h))say('Your code is <b>'+O().myCode()+'</b>. Move and cast while you wait.');else if(/^(Looking for|Found)/.test(h))say(h)};
 H.fnote=h=>{q('.f .p').innerHTML=h};
 H.lobby=()=>{};          // the old Online screen never opens on this page
@@ -26305,6 +26313,7 @@ let foe=false,ended=false;
 H.over=function(h){H.mode='duel';H.open(h)};          // the duel is left: home again
 function frame(){requestAnimationFrame(frame);const e=!!(window.ZZ_END&&ZZ_END.on);if(e!==ended){ended=e;body.classList.toggle('hubend',e);if(e)lay()}if(!H.on)return;
   if(prac&&F.home&&T>1300){ground();F.u=1;F.idle(true)}          // a long rest: the film's own notes of the duel are thrown away every five minutes, so memory stays flat
+  if(H.mode==='look'&&botAt&&performance.now()>botAt+(O().state==='joining'?3000:0)&&!['linking','ready','fight'].includes(O().state)){botIn();return}
   if(H.mode==='look'){const s=Math.floor((performance.now()-t0)/1000);const w=what==='again'?'Waiting':what==='friend'?'Waiting':'Looking';const t=w+' '+Math.floor(s/60)+':'+String(s%60).padStart(2,'0');const b=q('.big');if(b.textContent!==t)b.textContent=t}
   if(foe&&H.mode==='duel'&&body.classList.contains('live')&&state==='intro'&&introT>2.45){foe=false;F.foeIn()}}
 requestAnimationFrame(frame);
