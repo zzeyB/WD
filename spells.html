@@ -8077,7 +8077,7 @@ class SB{
     const b=r.b;if(b)this.pend=null;
     if(!b){
       this.pend=(!r.nis&&!w.ai)?t:null;          // V90G: arrows typed that are not (yet) a spell - if nothing comes of them, the wand fizzles
-      if(r.nis&&!w.ai){fire(w,r.nis);this.seq=[];this.ts=[]}          // a spell you did not bring: say so (fire shows NOT IN YOUR SET / LOCKED), cast nothing
+      if(r.nis&&!w.ai){fire(w,r.nis);let n=S[r.nis].p.length-1;while(n>0&&!C.some(k=>S[k].p.length>n&&sbStarts(S[k].p,this.seq.slice(-n))))n--;this.seq=n?this.seq.slice(-n):[];this.ts=n?this.ts.slice(-n):[]}          // a spell you did not bring: say so (fire shows NOT IN YOUR SET / LOCKED), cast nothing
       return
     }
     if(w.ai){fire(w,b);this.seq=[];this.ts=[];return}
