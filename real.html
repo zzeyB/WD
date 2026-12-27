@@ -26444,7 +26444,7 @@ function begin(t){
   const o=AR.opp||{},w=window.WDP_WHEEL&&WDP_WHEEL.cfg||{};let app=0;try{app=navigator.standalone||matchMedia('(display-mode:standalone),(display-mode:fullscreen)').matches}catch(e){}
   let id='',ai='';try{const r=STUDIO.st.right;id=r.id;ai=r.ai}catch(e){}
   let kit=[],fk=[];try{kit=net()?N().kits[N().side]:(AR.kit||[])}catch(e){}try{fk=net()?N().kits[1-N().side]:loc()?(ENKIT||[]):[...(botKit(DF[STUDIO_ID[ai]])||ENKIT||[])]}catch(e){}
-  D={R:FE_REC.net.rec(),t0:t,K2:[],loc:loc()?1:0,me:meI(),foe:meI()?pl:en,W:[],E:[],K:[],X:[],tp:{},cut:[],ko:0,fr:0,slow:0,lf:0,at:Date.now(),
+  D={R:FE_REC.net.rec(),t0:t,K2:[],RC:new Map(),loc:loc()?1:0,me:meI(),foe:meI()?pl:en,W:[],E:[],K:[],X:[],tp:{},cut:[],ko:0,fr:0,slow:0,lf:0,at:Date.now(),
     net:net()?1:0,opp:{id,name:net()?(N().oppName&&N().oppName())||'person':loc()?'P2':o.name||o.n||'?',elo:window.BOT_ELO&&BOT_ELO[id]!==undefined?BOT_ELO[id]:+o.elo||0},
     kit:[...(kit||[])].map(code),fk:[...(fk||[])].map(code),
     dev:(touch()?'phone':'pc')+' '+innerWidth+'x'+innerHeight+'@'+(Math.round(devicePixelRatio*100)/100)+(app?' app':' browser')+(touch()?' pad '+(w.scheme||'')+' '+(w.size||'')+'px hand '+(w.hand||''):'')+' speed '+(window.WD_PACE||1)+(loc()?' local '+LOCAL.how:'')}}
@@ -26464,6 +26464,7 @@ const note=(a,k,w)=>{if(D&&!D.ko&&!window.__IMAG)D.X.push([FE_REC.tick(),a,k?cod
 {const f0=window.fire;window.fire=fire=function(w,k){const r=f0.apply(this,arguments);
   if(!r&&D&&trk(w)&&!w.ai&&!window.__IMAG)try{if(w.buf&&w.buf.k===k&&w.buf.t===T)note('q',k,w);else{const b=fireBlock(w,k);if(b)note({focus:'E',held:'H',recover:'R',aegis:'A',dash:'D',kit:'K'}[b.why]||'O',k,w)}}catch(e){}
   return r}
+ const rc0=window.ricochet;window.ricochet=ricochet=function(p){if(D&&!window.__IMAG&&p&&p.o)D.RC.set(p._id,(p.o===pl?en:pl).sh?'b':'f');return rc0.apply(this,arguments)};          // turned away: by Aegis (b) or by a Flick (f)
  const c0=window.sbCancel;window.sbCancel=sbCancel=function(w,k){if(D&&trk(w))note('u',k,w);return c0.apply(this,arguments)}
  const z0=window.wdFizzle;if(z0)window.wdFizzle=function(w){if(D&&trk(w)&&!(w.enFail===T))note('-','',w);return z0.apply(this,arguments)}}
 // ---- the presses. On the phone the touch itself is read (when, which key, how far from its middle); on the computer the key
@@ -26528,7 +26529,7 @@ function finish(){
       if(o==='<'){if(bk)o+=r1(back)}
       else if(got)o=(bl?'#':'!')+r1(n);
       else if(q.dm){o=(q.ds?'#':'!')+r1(q.dm);at=q.dt}
-      else if(F.length&&!F.some(i=>(cl.get(i)||[]).some(c=>c.r!=='w'))){const b=F.map(i=>B.get(i)).filter(Boolean),p=b.find(b=>b.past);o=p?p.past:b.some(b=>b.end>=t0+last-1)?'.':'~';if(b[0])at=b[0].end}}
+      else if(F.length&&!F.some(i=>(cl.get(i)||[]).some(c=>c.r!=='w'))){const b=F.map(i=>B.get(i)).filter(Boolean),p=b.find(b=>b.past);const v=F.map(i=>d.RC.get(i)).find(Boolean),z=b[0]&&tk(Math.max(t0,b[0].end-1))[1-q.w],y=b[0]&&tk(Math.min(t0+last,b[0].end))[1-q.w];o=v?v:p?p.past:b.some(b=>b.end>=t0+last-1)?'.':z&&(z[8]||y[8])?'b':'~';if(b[0])at=b[0].end}}
     add(q.t,s+o+(at>q.t&&!q.un?'@'+r1(ct(at)-ct(q.t)):''))}
   for(const e of ev)if(e.type==='perfect')add(e.t,sgn(e.w)+'P');
   for(const x of held)add(x[0],(x[3]===me?'?':'&')+'L'+x[2]);          // typed early, waited, and never came
