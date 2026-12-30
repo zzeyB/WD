@@ -26792,7 +26792,10 @@ async function go(){
   const B=STUDIO_ID[c.ai]!=null?STUDIO_ID[c.ai]:DF.findIndex(d=>d.n===c.name);window.WD_PLBOT=DF[B];pl.prof=DF[B];pl.ai=true;
   const col=document.getElementById('wdcolour'),off=document.createElement('style');document.head.appendChild(off);
   const V={'as it is':()=>{},'no colour':()=>{col.disabled=true},'no filters':()=>{off.textContent='canvas{filter:none!important}#labcv{filter:none!important}'},'no spell layer':()=>{WD_FXMODE='off'},'no glow':()=>{STUDIO_FX.flags.bloom=false},'no light mix':()=>{off.textContent='#labcv{mix-blend-mode:normal!important}'},'small picture':()=>{WD_LORES.i=7;WD_RSDBG.apply()},'no bars':()=>{off.textContent='body>*:not(canvas):not(#spd){visibility:hidden!important}'}};
-  const reset=()=>{col.disabled=false;off.textContent='';WD_FXMODE='on';STUDIO_FX.flags.bloom=true;if(WD_LORES.i){WD_LORES.i=0;WD_RSDBG.apply()}};
+  // the cheaper glow (fix_glow.py) as a switch: blurred in a quarter-size picture, stretched once
+  const X=STUDIO_FX,G=X.api.L,R=X.app.renderer,r0=R.render,w=G.bloomRT.width,h=G.bloomRT.height,rt=PIXI.RenderTexture.create({width:w/4,height:h/4,resolution:1}),sm=new PIXI.Sprite(G.bloomRT),box=new PIXI.Container(),bf=G.bloom.filters;sm.scale.set(.25);sm.filters=[new PIXI.BlurFilter({strength:3.5,quality:3})];box.addChild(sm);
+  const glow=n=>{G.bloom.texture=n?rt:G.bloomRT;G.bloom.scale.set(n?4:1);G.bloom.filters=n?null:bf;R.render=n?function(o){r0.apply(this,arguments);if(o&&o.target===G.bloomRT)r0.call(this,{container:box,target:rt,clear:true,clearColor:[0,0,0,0]})}:r0};V['new glow']=()=>glow(1);
+  const reset=()=>{glow(0);col.disabled=false;off.textContent='';WD_FXMODE='on';STUDIO_FX.flags.bloom=true;if(WD_LORES.i){WD_LORES.i=0;WD_RSDBG.apply()}};
   await W(500);L.push(['first 4 s',...await run(MS)]);
   for(let k=0;k<2;k++){const N=Object.keys(V);if(k)N.reverse();for(const n of N){reset();V[n]();await W(400);L.push([n,...await run(MS)])}}
   reset();clearInterval(keep);paused=1;
