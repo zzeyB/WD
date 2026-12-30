@@ -15939,7 +15939,7 @@ function fieldSky(hy){
   if(!FSKY){const m=moodAt(T_),q=g.createLinearGradient(0,Math.min(0,hy-560),0,Math.max(10,hy));q.addColorStop(0,rgbA(m,0));q.addColorStop(.6,rgbA(m,3));q.addColorStop(1,rgbA(m,6));g.fillStyle=q;g.fillRect(0,0,FW,FH);return}
   // its horizon row lies on ours; the clouds drift very slowly, never turning inside a duel
   const S=FSKY,k=Math.max(.54,(hy+4)/(S.hz*1080),(FW+60)/3600),w=3600*k,h=1080*k,room=w-FW;
-  g.imageSmoothingEnabled=true;g.drawImage(S.c,-room*(.62-.24*Math.cos(T_*.012)),hy-S.hz*h,w,h)}
+  g.imageSmoothingEnabled=true;const y0=hy-S.hz*h,cut=Math.min(h,Math.max(0,hy)+.08*(FH-Math.max(0,hy))+4-y0);if(cut>0&&S.c.height>0)g.drawImage(S.c,0,0,S.c.width,S.c.height*cut/h,-room*(.62-.24*Math.cos(T_*.012)),y0,w,cut)}
 function field(hy){
   if(!FATLAS)FATLAS=fieldAtlas();
   fieldSky(hy);drawSkyBolts(T_,hy);
@@ -16268,7 +16268,12 @@ function liveRewind(r){const tr=r/TPS-1e-9;
   let q=Math.min(LV.ev0,FE.R.ev.length);while(q>0&&FE.R.ev[q-1].t>=r)q--;LV.ev0=q;LV.tick=r-1}
 function liveSeen(e){const S=LV.seen||(LV.seen=new Map());const k=e.type+'|'+e.w+'|'+(e.k||e.s||'')+'|'+e.t+'|'+(e.p!==undefined?e.p:'')+'|'+(e.a||'');if(S.has(k))return true;S.set(k,e.t);
   if(S.size>600)for(const [kk,tt] of S)if(tt<e.t-200)S.delete(kk);return false}
+function liveForget(t){const old=t-5,keep=(L,f)=>{let n=0;for(let j=0;j<L.length;j++)if(f(L[j]))L[n++]=L[j];L.length=n};
+  for(const w of ALLW){keep(w.clips,c=>c.t0+c.dur>old);if(w.dyn)keep(w.dyn,c=>c.t0+c.dur>old)}
+  keep(TL,e=>!e.done||e.t>old);keep(SHD,s=>s.t1>old);
+  for(const [id,T] of FE.TRK)if(T.end!=='live'&&T.t1<old)FE.TRK.delete(id)}
 function liveConsume(i){
+  if(i%60===59)liveForget(i/TPS);
   const R=FE.R,tk=R.ticks[i],t=i/TPS;FE.n=R.ticks.length;LV.tick=i;
   for(let k=0;k<2;k++){const w=LWI(k),s=tk.w[k];FE.WT[k].push(s);const p=mapP(s[0],0,0);w.rootK.push([t,[p.x,p.z],'l']);LV.base[k].push([t,mapHB(s[1]),'l']);liveStates(w,k,s,t,i)}
   // spells in flight
@@ -18233,11 +18238,24 @@ FX.refit=w=>{FW=w;if(!app||!app.renderer)return;app.renderer.resize(FW,FH);filmS
 FX.overlay=true;FX.copying=null;FX.clear=false;          // Zzey: overlay mode on (no per-frame copy of the duel)
 function emptyG(c){try{return!!(c.context&&c.context.instructions&&c.context.instructions.length===0&&!(c.children&&c.children.length))}catch(e){return false}}
 function anyVis(C){const a=C.children;for(let i=0;i<a.length;i++){const c=a[i];if(c.visible&&c.renderable!==false&&c.alpha>.005&&!emptyG(c))return true}return false}
+// the air bends in a small circle: the picture there is taken aside and put back in rings, each moved as far as the old filter moved it
+let BC=null,BG=null;function bend(){const k=cv.width/FW,ST=CanvasRenderingContext2D.prototype.setTransform;
+  if(!BC){BC=document.createElement('canvas');BG=BC.getContext('2d')}
+  for(const s of SHOCK){const R=s.scale.y*128,a=s.scale.x/s.scale.y,A=16*Math.min(1,s.alpha);if(!(R>2)||!(a>0)||!(A>.3))continue;const N=Math.max(6,Math.min(30,Math.round(A*k/.6)));          // each ring moves about half a pixel more than the one round it
+   
+    const hx=Math.ceil(R*a*k)+2,hy=Math.ceil(R*k)+2,X=Math.round(s.position.x*k),Y=Math.round(s.position.y*k);if(X+hx<0||Y+hy<0||X-hx>cv.width||Y-hy>cv.height)continue;
+    const w=Math.ceil(hx/32)*64,h=Math.ceil(hy/32)*64;if(BC.width<w||BC.height<h){BC.width=Math.max(BC.width,w);BC.height=Math.max(BC.height,h)}
+    BG.globalCompositeOperation='copy';BG.drawImage(cv,X-hx,Y-hy,hx*2,hy*2,0,0,hx*2,hy*2);
+    g.save();g.globalAlpha=1;g.globalCompositeOperation='source-over';g.shadowBlur=0;g.imageSmoothingEnabled=true;
+    for(let i=0;i<N;i++){const o=R*(1-Math.pow(i/N,.625)),n=R*(1-Math.pow((i+1)/N,.625)),m=(o+n)/2,sh=A*Math.pow(1-m/R,1.6),q=v=>Math.abs(v)<.04?(v<0?-.04:.04):v,sx=q(1-sh/(a*m)),sy=q(1-sh/m),
+        dx=o*a*k+1,dy=o*k+1,wx=Math.min(hx,dx*Math.abs(sx)),wy=Math.min(hy,dy*Math.abs(sy)),ex=wx/Math.abs(sx),ey=wy/Math.abs(sy);
+      g.save();ST.call(g,sx<0?-1:1,0,0,sy<0?-1:1,X,Y);g.beginPath();g.ellipse(0,0,o*a*k,o*k,0,0,6.2832);g.clip();g.drawImage(BC,hx-wx,hy-wy,wx*2,wy*2,-ex,-ey,ex*2,ey*2);g.restore()}
+    g.restore()}}
 FX.frame=function(){
   if(!FX.ready||!FX.active||!F()||!F().A)return;const t0=performance.now(),dt=Math.min(.05,(t0-lastT)/1000);lastT=t0;const t=F().t;
   sizeToFilm();const MODE_=window.WD_FXMODE||'on';
-  const PZ=paused&&!FX.copying?[t,SZK,cv.width,cv.height,app.renderer.resolution,MODE_].join():'';if(PZ&&PZ===FX.pz)return;FX.pz=PZ;          // paused: the light stands still, what is on the canvas stays
-  const needFilm=!FX.overlay||(SHOCK.length>0&&MODE_!=='nofilter');
+  const PQ=prj(V(0,0,0)),PR=prj(V(200,100,0)),PZ=paused&&!FX.copying?[t,SZK,cv.width,cv.height,app.renderer.resolution,MODE_,!!(window.WD_CALM&&WD_CALM.on),...[PQ.X,PQ.Y,PR.X,PR.Y].map(v=>(+v).toFixed(2))].join():'';if(PZ&&PZ===FX.pz){if(SHOCK.length&&MODE_!=='nofilter')bend();return}FX.pz=PZ;          // paused: once the view has come to rest the light stands still, what is on the canvas stays
+  const needFilm=!FX.overlay;
   if(needFilm!==FX.copying){FX.copying=needFilm;filmSprite.visible=needFilm;cv.style.visibility=needFilm?'hidden':'';app.canvas.style.mixBlendMode=needFilm?'normal':'plus-lighter'}
   if(needFilm)filmTex.source.update();
   try{pollEvents(t);
@@ -18250,10 +18268,10 @@ FX.frame=function(){
     if(FX.lum)drawLights(t);else for(const s of LUM)s.visible=false;
     // Zzey perf: the ripple pass and the glow pass only run while there is something for them to do (an idle filter still costs a full-screen pass every frame)
     const shk=SHOCK.length>0&&MODE_!=='nofilter';
-    if(shk){FX.rc=(FX.rc||0)+1;app.renderer.render({container:L.disp,target:dispRT,clear:true,clearColor:[.5,.5,.5,1]});if(filmSprite.filters!==FILT_ON)filmSprite.filters=FILT_ON}else if(filmSprite.filters)filmSprite.filters=null;
+    if(shk&&!needFilm)bend();else if(shk){FX.rc=(FX.rc||0)+1;app.renderer.render({container:L.disp,target:dispRT,clear:true,clearColor:[.5,.5,.5,1]});if(filmSprite.filters!==FILT_ON)filmSprite.filters=FILT_ON}else if(filmSprite.filters)filmSprite.filters=null;
     const glow=FX.flags.bloom!==false&&L.front.children.some(c=>c.visible&&c.renderable!==false&&c.alpha>.01&&!emptyG(c));
     L.bloom.visible=false;if(glow){FX.rc=(FX.rc||0)+1;}if(glow){app.renderer.render({container:L.front,target:L.bloomRT,clear:true,clearColor:[0,0,0,0]});app.renderer.render({container:L.blurC,target:L.blurRT,clear:true,clearColor:[0,0,0,0]})}L.bloom.visible=glow;
-    dispFilter.scale.set(shk?34:0);
+    dispFilter.scale.set(shk&&needFilm?34:0);
     if(FX.dbg){const pf=window.SIDE&&SIDE.pace?SIDE.pace():{};L.dbgT.text='LAB  '+FX.msAvg.toFixed(2)+' ms/frame   particles '+PT.filter(p=>p.live).length+'  shocks '+SHOCK.length+'  ropes '+ROPES.filter(r=>r.visible).length+'\nfilm frame '+(pf.FDT||0).toFixed(1)+' ms  (resolution '+Math.round((pf.RS||1)*100)+'%)\nconnections '+(FX.conn?'LAB':'V91')+' · defence '+(FX.def?'LAB':'V91')+' · impello '+(FX.imp?'LAB':'V91')+' · light '+(FX.lum?'LAB':'V91')+' · fire '+(FX.flags.fire?'LAB':'V91')+' · env '+(window.STUDIO_ENV||'moor');L.dbgT.visible=true}else L.dbgT.visible=false;
   }catch(e){console.error('lab',e)}
   const busy=FX.copying||anyVis(L.front)||anyVis(L.light)||anyVis(L.back)||L.dbgT.visible;
