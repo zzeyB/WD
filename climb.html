@@ -26822,7 +26822,7 @@ function run(name,ms,rate){return new Promise(res=>{const a=[];let l=0,rp=0,left
     if(document.hidden||away){away=document.hidden;l=0;lv=0;f();return}
     if(l&&live<warm){const d=n-l;live+=d;left-=d;if(live>=warm){C.out=C.cast=0;sc=0;seen=live;wall0=live;T0=T;for(let i=0;i<3;i++)z[i]=Z[i]}if(d>1500)C.stop='froze'}
     else if(l){const d=n-l;a.push(d);slowN=d>125?slowN+1:0;if(d>1500)C.stop='froze';else if(slowN>=12)C.stop='slow';if(STUDIO_FX.copying)rp++;left-=d;live+=d;air=Math.max(air,P.filter(p=>!p.dead).length);th=Math.max(th,things());if(typeof rate==='function')C.rate=rate(live/1000);else C.rate=rate||0;
-      if(live-seen>500){mon.textContent=Math.round((C.out-sc)/(live-seen)*1000)+' spells/s   '+Math.round(1000*Math.min(a.length,30)/a.slice(-30).reduce((x,y)=>x+y,0))+' fps';seen=live;sc=C.out}}
+      if(live-seen>500){mon.textContent=Math.round(((rate?C.out:C.cast)-sc)/(live-seen)*1000)+' spells/s   '+Math.round(1000*Math.min(a.length,30)/a.slice(-30).reduce((x,y)=>x+y,0))+' fps';seen=live;sc=rate?C.out:C.cast}}
     l=n;if(left>0&&!C.stop){f();return}
     C.on=false;if(!a.length)a.push(1500);const t=a.reduce((x,y)=>x+y,0),s=a.slice().sort((x,y)=>x-y),k=a.length,one=i=>+((Z[i]-z[i])/k).toFixed(1);
     res({name,cast:+((rate?C.out:C.cast)/t*1000).toFixed(1),fps:Math.round(1000*k/t),usual:Math.round(s[k>>1]),slow:Math.round(s[k*.95|0]),worst:Math.round(s[k-1]),rules:one(0),paint:one(1),light:one(2),ripple:Math.round(100*rp/k),speed:Math.round((T-T0)/t*1e5),air,th,err:errN()-e0,no:C.no})});f()})}
