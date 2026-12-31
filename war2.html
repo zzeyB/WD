@@ -34,7 +34,7 @@ function key(e){if(e.type==='keydown'&&window.WD_SETTINGS&&WD_SETTINGS.key&&WD_S
   if(!e.isTrusted)return;let f;
   if(e.type==='keyup'){if(!(e.code in down))return;f=down[e.code];delete down[e.code]}
   else{if(!(e.code in turn)||e.ctrlKey||e.metaKey||e.altKey||typing(e.target)||!playing())return;f=down[e.code]=turn[e.code]}
-  e.stopImmediatePropagation();e.preventDefault();if(f)(e.target||window).dispatchEvent(new KeyboardEvent(e.type,{code:f,key:NAME[f]||f,repeat:e.repeat,shiftKey:e.shiftKey,bubbles:true,cancelable:true}))}
+  e.stopImmediatePropagation();e.preventDefault();if(f)(e.target||window).dispatchEvent(Object.assign(new KeyboardEvent(e.type,{code:f,key:NAME[f]||f,repeat:e.repeat,shiftKey:e.shiftKey,bubbles:true,cancelable:true}),{wdAt:e.timeStamp}))}
 addEventListener('keydown',key,true);addEventListener('keyup',key,true);
 })();
 //# sourceURL=js/core/settings-early.js
@@ -3913,7 +3913,7 @@ __WD_SC_BEG__>
 // Constants and small shared tables: key map, glyphs, balance numbers (BAL), fonts.
 var NEWCTL=false;          // V91.3: classic controls (the CONTROLS test switch is gone)          // V90F test: OLD = Q shield, E/Shift dash, Flick from the kit. NEW = Flick always on Left, hold Left = Aegis, double-tap A / D = dash
 const KM={ArrowUp:'U',ArrowDown:'D',ArrowLeft:'L',ArrowRight:'R',KeyC:'C'},GL={U:'↑',D:'↓',L:'←',R:'→',C:'●',Q:'Q'};          // Zzey: C = Basic Cast (the wheel's centre, key C, pad R2)
-const show=c=>c.replace('.','').toUpperCase().split('').map(x=>GL[x]).join('+');
+const show=c=>c.replace(/[.+-]/,'').toUpperCase().split('').map(x=>GL[x]).join('+');
 const FOV_BASE=105;   // the base field of view of the whole game: change it here
 const BAL={
   playerHP:200,enemyHP:200,dmgToPlayer:1.25,dmgToEnemy:1.25,aiSpeed:1.2,castSlow:1.0,          /* B1j: was 1.35 - every wind-up and recovery 26% shorter */ aiReact:1,strikeDmg:20,agonisDot:6,healAmt:40,splash:.55,fov:FOV_BASE,hexCD:1.8,hexTime:3,hitFx:1.3,goldRef:.8,maxRef:.5
@@ -4487,7 +4487,7 @@ __WD_SC_BEG__>
 const fy=w=>GY-w.h;
 function mk(x,dir,ai){
   return{
-    x,dir,h:0,vy:0,hp:100,ai,cd:{},gcd:0,enLast:-9,enBusy:-9,enRest:false,lastK:null,lastKT:-9,frozen:0,stun:0,dis:0,lev:0,push:0,pull:0,petri:0,slow:0,imp:0,max:0,burn:0,jit:0,wet:0,cage:0,pain:0,ctl:0,mp:0,mvx:0,mpIn:null,mpSlam:false,mpHit:0,mpWT:0,koT:-9,rpX:0,rpY:0,sh:false,shT:0,shE:(window.WD_EMAX||120),shLock:0,cast:0,ct:0,rel:.1,cdur:.36,ck:'basic',cc:0,sq:0,hurt:0,rip:0,slam:false,mv:0,wantJump:false,held:false,sb:new SB(),q:[],think:1.3,mvT:0,mdir:0,shHold:0,mode:0,modeT:3,bow:0,hex:0,hexM:1,fl:0,mf:0
+    x,dir,h:0,vy:0,hp:100,ai,cd:{},gcd:0,enLast:-9,enBusy:-9,enRest:false,lastK:null,lastKT:-9,frozen:0,stun:0,dis:0,lev:0,push:0,pull:0,petri:0,slow:0,imp:0,max:0,burn:0,jit:0,wet:0,cage:0,pain:0,ctl:0,mp:0,mvx:0,mpIn:null,mpSlam:false,mpHit:0,mpWT:0,koT:-9,rpX:0,rpY:0,sh:false,shT:0,shTap:0,shHp:false,shE:(window.WD_EMAX||120),shLock:0,cast:0,ct:0,rel:.1,cdur:.36,ck:'basic',cc:0,sq:0,hurt:0,rip:0,slam:false,mv:0,wantJump:false,held:false,sb:new SB(),q:[],think:1.3,mvT:0,mdir:0,shHold:0,mode:0,modeT:3,bow:0,hex:0,hexM:1,fl:0,mf:0
   }
 }
 function reset(){
@@ -4660,13 +4660,13 @@ function fire(w,k,opt){
   if(bl){
     if(bl.quiet)return false;
     if(bl.why==='kit'){if(!s.fast){castNote(w,AR.on?'NOT IN YOUR SET':'LOCKED - not learned',null,true);SND.click()}return false}
-    if(!w.ai&&!bl.hard&&bl.wait<=SBX.buf){w.buf={k,t:T,opt:opt||null};return false}      // typed a moment early: it will fire the instant the lock ends
+    if(!w.ai&&!bl.hard&&bl.wait<=SBX.buf){const n={k,t:T,opt:opt||null};if(w.buf&&(w.buf2||w.buf.k!==k)&&!s.fast)w.buf2=n;else{w.buf=n;w.buf2=null}return false}      // typed a moment early: it will fire the instant the lock ends
     if(XP&&w===pl&&bl.why==='focus'&&!s.fast)XPS.st.nofocus++;if(!w.ai&&!s.fast)castNote(w,XP&&bl.why==='focus'?(w.enFail=T,'NOT ENOUGH ENERGY'):s.n+' ...',null,true);
     if(!w.ai&&XP&&bl.why==='focus'){try{if(window.wdFizzle)wdFizzle(w);SND.click()}catch(e){}}          // Zzey: a spell refused for energy fizzles at the wand (the existing fizzle + click), where the player is looking
     return false
   }
   if(w.ai&&state==='play'&&k!=='flick'&&k!=='dispel'&&!(opp(w).shE<EN.punish)&&w.shE-xpCost(k)<EN.reserve)return false;          // a bot keeps a reserve for defence, unless the other wizard is nearly empty
-  if(w.buf&&w.buf.k===k)w.buf=null;
+  if(w.buf&&w.buf.k===k){w.buf=w.buf2||null;w.buf2=null}
   if(XP){xpSpend(w,k);if(s.sp)w.xlc=T}
   // V77 RHYTHM: the same cheap word again and again is a drumbeat, not a duel. Each Basic Cast in a row (within RHYTHM.win of the last) counts; from the third on, the wand recovers a little slower.
   // Any other spell, or a pause, starts the count over, so mixing in a second spell keeps the full tempo.
@@ -4866,7 +4866,7 @@ function shatterFx(t,y,sg){
 const castWindup=w=>w.cast>0&&w.hp>0&&LT.some(e=>e.w===w&&!e.done);
 function interruptCast(t,sg,y){
   LT=LT.filter(e=>e.w!==t);
-  t.cast=0;t.ct=0;t.q.length=0;t.qk=null;t.buf=null;t.sb.reset();
+  t.cast=0;t.ct=0;t.q.length=0;t.qk=null;t.buf=t.buf2=null;t.sb.reset();
   t.gcd=Math.max(t.gcd,.6);t.jit=.6;
   t.dis=Math.max(t.dis||0,((t.stun||0)+.25)/(BAL.hitFx||1));t.disI=1;          // (hit() scales every status it sets by BAL.hitFx afterwards)          // the wand is gone while stunned and for a moment after; Dispel brings it back with the rest of the stun
   WD.push({x:t.x,y,vx:(sg||1)*220,vy:-460,r:0,l:(t.stun||1)+.25});
@@ -5679,7 +5679,11 @@ function upd(w,o,dt){
     }
   }
   if(w.pain>0){w.hp=Math.max(0,w.hp-BAL.agonisDot*(w.painM||1)*dt*RS(w));w.jit=.1}if(w.wet>0)w.burn=0;
-  if(w.held&&!(w!==pl&&w.prof&&(w.prof.n||w.prof.name)==='Pip Harrow')&&!w.sh&&w.shLock<=0&&w.shE>8*(window.EN?EN.k:1)&&!cant&&!((window.ARULES&&ARULES.fixes)&&((w.cast>0&&w.ct<w.rel)||w.dsh))){          // ARENA A2
+  if(!w.ai){          // a person's Aegis tapped near the end of a dash waits for it, as an early spell does (SBX.buf); before, it was lost
+    if(w.held&&!w.shHp&&w.dsh&&DSH.shield-w.dsh.t<=SBX.buf&&DSH.shield>w.dsh.t)w.shTap=.15;
+    w.shHp=!!w.held;if(w.shTap>0&&!(w.dsh&&w.dsh.t<DSH.shield))w.shTap-=dt
+  }
+  if((w.held||w.shTap>0)&&!(w!==pl&&!(window.LOCAL&&LOCAL.on)&&w.prof&&(w.prof.n||w.prof.name)==='Pip Harrow')&&!w.sh&&w.shLock<=0&&w.shE>8*(window.EN?EN.k:1)&&!cant&&!((window.ARULES&&ARULES.fixes)&&((w.cast>0&&w.ct<w.rel)||(w.dsh&&w.dsh.t<DSH.shield)))){          // ARENA A2
     w.sh=true;
     w.shT=0;
     RG.push({x:w.x,y:fy(w)-45,r:34,c:'#ffe9a0',l:.3});
@@ -5688,7 +5692,7 @@ function upd(w,o,dt){
   if(w.sh){
     w.shT+=dt;
     w.shE-=(XP?XC.shDrain:38)*dt;
-    if(!w.held||w.shE<=0){
+    if(!(w.held||w.shTap>0)||w.shE<=0){
       w.sh=false;
       if(w.shE<=0){w.shE=0;w.shLock=1.4;txt(w.x,fy(w)-130,'SHIELD BROKEN','#8cf')}
     }
@@ -5784,7 +5788,7 @@ __WD_SC_BEG__>
 // SMOKE DASH: a universal movement ability. The wizard dissolves into smoke, streams along the lane and reforms.
 // Fairness: it is NOT invulnerability. Dissolving (0.20 s) and reforming (0.36 s) leave the body solid and hittable at the place it is; only the 0.34 s of travel is smoke
 // (projectiles pass through, damage and control do not land). No casting from the start until 0.16 s before the end, no Aegis, one dash per DSH.cd seconds.
-const DSH={dis:.20,trv:.34,ref:.36,dist:560,cd:0,lock:.74,minGap:100,minMove:30,cost:4};          // V91.2: no dash cooldown; each dash costs energy
+const DSH={dis:.20,trv:.34,ref:.36,dist:560,cd:0,lock:.74,shield:.74,minGap:100,minMove:30,cost:4};          // V91.2: no dash cooldown; each dash costs energy
 DSH.end=DSH.dis+DSH.trv+DSH.ref;
 function dashCan(w){
   return state==='play'&&!w.dsh&&(w.dshCd||0)<=0&&w.h<=.5&&w.hp>0&&!(w.frozen>0||w.stun>0||w.petri>0||w.pain>0||w.mp>0||w.cage>0||w.lev>0||w.pull>0||w.dis>0||w.cast>0||w.inv||w.deadT>0)
@@ -5798,7 +5802,7 @@ function dashStart(w,o,dir){
   x1=cl(x1,ARX0+10,ARX1-10);
   if(Math.abs(x1-w.x)<DSH.minMove)return false;
   w.dsh={t:0,x0:w.x,x1,dir:Math.sign(x1-w.x),sm:0};
-  w.shE=Math.max(0,w.shE-DSH.cost);w.enLast=T;w.dshCd=0;w.vxm=0;w.sh=false;w.shLock=Math.max(w.shLock,.25);w.push=0;w.mv=0;
+  w.shE=Math.max(0,w.shE-DSH.cost);w.enLast=T;w.dshCd=0;w.vxm=0;w.sh=false;w.shTap=0;w.shLock=Math.max(w.shLock,.25);w.push=0;w.mv=0;
   smoke(w.x,fy(w)-50,5);
   if(SND.dodge)SND.dodge();
   if(w===pl&&AR.on)ARL.dashes=(ARL.dashes||0)+1;
@@ -8048,7 +8052,8 @@ function sbCands(w){
 // a spell is on its way at w: take it back (the key that started it turned out to be part of something else)
 function sbCancel(w,k){
   try{const s_=w===pl?0:w===en?1:-1;if(s_>=0){(window.WD_UNCAST||(window.WD_UNCAST=[])).push({s:s_,k,at:performance.now()});if(WD_UNCAST.length>8)WD_UNCAST.shift();if(window.WD_WITHDRAW)WD_WITHDRAW(s_,k);if(window.SND&&SND.cut)SND.cut(s_,k)}}catch(e){}
-  if(w.buf&&w.buf.k===k){w.buf=null;return}          // it had only been queued, and now never will be
+  if(w.buf2&&w.buf2.k===k){w.buf2=null;return}
+  if(w.buf&&w.buf.k===k){w.buf=w.buf2||null;w.buf2=null;return}          // it had only been queued, and now never will be
   if(w.ck!==k||!(w.cast>0))return;
   LT=LT.filter(e=>!(e.w===w&&e.k===k));
   if(k==='flick'){w.fl=0;w.flU=0}
@@ -8096,19 +8101,24 @@ class SB{
   slant(cc,sn,t,w,C,c){
     const q=[...sn.seq,cc],s0=this.seq,t0=this.ts;this.seq=q;this.ts=[...sn.ts,t];const b=this.pick(w,C).b;this.seq=s0;this.ts=t0;
     if(b||C.some(k=>{const p=S[k].p;for(let n=Math.min(q.length,p.length-1);n>0;n--)if(q.slice(-n).every((x,i)=>x===p[i])&&q.length-n<=sn.seq.length)return true;return false}))return true;
+    if((this.mark?this.mark==='-':t-sn.t>.045)&&this.apart(sn,c,C))return false;
     return !sn.undo.fired&&c!=='L'&&ACTIVE.some(k=>S[k].p.includes(cc))
   }
+  // read one after the other, do the arrows typed so far and c begin (or make) a spell you carry?
+  apart(sn,c,C){const q=[...sn.seq,sn.c];return C.some(k=>{const p=S[k].p;for(let n=Math.min(q.length,p.length-1);n>0;n--)if(p[n].includes(c)&&q.slice(-n).every((x,i)=>x===p[i]))return true;return false})}
   // could a neighbouring key, pressed a moment after c, make a chord that one of the spells in C uses?
   chordPartner(c,C,w){return CHORDS.some(cc=>cc.includes(c)&&C.some(k=>S[k].p.includes(cc)&&sbAvail(w,k)))}
   // does a longer spell that begins with b exist, that w could still cast?
   extendable(b,C,w){return C.some(q=>S[q].p.length>S[b].p.length&&sbStarts(S[q].p,S[b].p)&&sbAvail(w,q))}
   feed(c,t,w){
+    if(!w.ai&&w.buf)bufStep(w);
+    this.mark=c[1]==='+'||c[1]==='-'?c[1]:'';if(this.mark)c=c[0];          // how soon after the arrow before it a key was pressed, by the keyboard's own time
     this.touch=c[1]==='.';if(this.touch)c=c[0];          // M56: 'l.' = one whole touch on the pad: no second key can follow it, so a Flick need not wait for one
     const own=c.length===1&&c!==c.toUpperCase();if(own)c=c.toUpperCase();          // M55: a small letter is an arrow of its own
     if(!devEasy&&t-this.last>SBX.gap)this.reset();
     const C=sbCands(w),sn=this.snap;
     // two neighbouring keys that went down together are one chord: undo what the first one did and read both as that chord
-    if(!own&&!w.ai&&sn&&sn.c.length===1&&c.length===1&&c!==sn.c&&c!==OPPKEY[sn.c]&&t-sn.t<=SBX.chord){
+    if(!own&&!w.ai&&sn&&sn.c.length===1&&c.length===1&&c!==sn.c&&c!==OPPKEY[sn.c]&&t-sn.t<=(this.mark?.3:SBX.chord)){
       const cc=[sn.c,c].sort().join(''),u=sn.undo;
       if(CHORDS.includes(cc)&&this.slant(cc,sn,t,w,C,c)&&!(u.fired&&sbCommitted(w,u.fired.k))){          // (a Flick that already turned a spell aside is done: this key starts afresh)
         if(u.fired){sbCancel(w,u.fired.k);w.gcd=Math.max(0,u.fired.g0-(t-sn.t))}
@@ -8144,7 +8154,7 @@ class SB{
     // a Flick starts on its key at once, but it may be the first half of a chord (Left+Up = Dispel, Left+Down = Aquaburst): its catch waits out the chord window,
     // so a second key a frame or two later still turns it into the chord instead of a Flick that has already turned a spell aside and cannot be taken back
     if(b==='flick'&&c.length===1&&!this.touch&&!(w===pl&&window.PADIN)&&this.chordPartner(c,C,w))w.fHold=t+SBX.chord+.02;
-    const did=fire(w,b,opt),queued=!did&&!!(w.buf&&w.buf.k===b);          // cast now, or held for the moment the recovery ends
+    const did=fire(w,b,opt),queued=!did&&!!(w.buf&&w.buf.k===b||w.buf2&&w.buf2.k===b);          // cast now, or held for the moment the recovery ends
     if(did||queued)undo.fired={k:b,g0};
     this.lf={k:b,t};
     if(ext&&(did||queued))this.ff={k:b,n:S[b].p.length,t,g0,opt};else{this.seq=[];this.ts=[]}
@@ -8173,10 +8183,11 @@ function chordFlush(){
 function bufStep(w){
   const b=w.buf;
   if(!b)return;
-  if(T-b.t>SBX.bufLife||w.hp<=0||state!=='play'){w.buf=null;return}
+  if(w.hp<=0||state!=='play'){w.buf=w.buf2=null;return}
+  if(T-b.t>SBX.bufLife){w.buf=w.buf2||null;w.buf2=null;return}
   const bl=fireBlock(w,b.k);
-  if(bl&&bl.hard){w.buf=null;return}
-  if(!bl){w.buf=null;fire(w,b.k,b.opt)}
+  if(bl&&bl.hard){w.buf=w.buf2=null;return}
+  if(!bl){const n=w.buf2||null;w.buf=w.buf2=null;fire(w,b.k,b.opt);if(!w.buf&&n){n.t=T;w.buf=n}}
 }
 // which spell the arrows typed so far could still become (the shell lights that spell's chip)
 
@@ -9141,7 +9152,7 @@ function glow(c){c=(function(s){const a=String(s).split(',');if(a.length<3)retur
   return im
 }
 // THE SPELL BATCH: position, place in the sheet, colour, and for lines: along, across, length, half width
-const WD_LB=window.WD_LB={on:false,n:0,c:0,many:false,max:3000,ready:false,cell:null,lift:[1,1,1],fw:1280,fh:720,pos:null,
+const WD_LB=window.WD_LB={phone:(()=>{try{return matchMedia('(pointer:coarse)').matches}catch(e){return false}})(),want(){return window.WD_BATCH===undefined?this.phone:!!window.WD_BATCH},on:false,n:0,c:0,many:false,max:3000,ready:false,cell:null,lift:[1,1,1],fw:1280,fh:720,pos:null,
   rgb:new Map(),
   colour(c){let v=this.rgb.get(c);if(v)return v;const a=String(c).split(',');if(a.length<3)return null;const q=a.slice(0,3).map(x=>Math.max(0,Math.min(255,Math.round(+x/8)*8))/255);if(!q.every(Number.isFinite))return null;
     const s=1/1.225,l=(1-s)*(.213*q[0]+.715*q[1]+.072*q[2]);v=q.map(x=>Math.max(0,l+s*x));if(this.rgb.size>600)this.rgb.clear();this.rgb.set(c,v);return v},
@@ -12893,12 +12904,14 @@ function onKeyDown(e){
   if(state!=='play'||paused)return;
   if(e.wdTok!==undefined){if(e.wdTok)sbKey(e.wdTok)}
   else if(KM[e.code]&&!e.repeat){          // M55: on a keyboard, two arrows clearly apart in real time are two arrows, also when a hit froze the duel in between
-    const c=KM[e.code],n=performance.now();sbKey(c!=='C'&&n-arrowAt>90?c.toLowerCase():c);arrowAt=n}
+    const c=KM[e.code],n=pressedAt(e),d=n-arrowAt;sbKey(c==='C'?c:d>SBX.chord*1000?c.toLowerCase():c+(d>45?'-':'+'));arrowAt=n}
   keys[e.code]=true;
   if(LATCH[e.code]&&!e.repeat){fresh[e.code]=1;delete letgo[e.code]}
 }
 // M55: a quick Dash, jump or Aegis that begins and ends while the duel holds still (a hit, a slow frame) used to vanish, because the duel only
 // looks at what is held when it moves. Such a press now stays down until the duel has seen it once (the controller already worked like this).
+// the moment the key went down, also when the page was busy and hears of it late (a key you chose yourself carries it in wdAt)
+function pressedAt(e){const n=performance.now(),t=e.wdAt===undefined?e.timeStamp:e.wdAt;return t>0&&t<=n+1&&n-t<2000?t:n}
 let arrowAt=-1e9;const LATCH={KeyE:1,ShiftLeft:1,ShiftRight:1,KeyW:1,Space:1,KeyQ:1},fresh={},letgo={};
 function keysSeen(){for(const c in fresh){delete fresh[c];if(letgo[c]){delete letgo[c];keys[c]=false}}}
 function onKeyUp(e){const c=e.code;
@@ -14313,6 +14326,7 @@ function ik(S,H,a,b,pole){
 function chestOf(w){return w.J.ch||v3(w.root?w.root.x:0,56,w.root?w.root.z:0)}
 function headOf(w){return w.J.hd||v3(w.root?w.root.x:0,72,w.root?w.root.z:0)}
 // ---------- simulate one wizard
+const CARRY=window.WD_CARRY={v:170,hem:110,boot:45,y:42};
 function wizStep(w,t,dt){
   if(w.freezeT&&t>=w.freezeT&&!(w.thawT&&t>=w.thawT)&&w.J.pe)return;
   if(w.stone&&w.goneT&&t>=w.goneT+.1)return;
@@ -14322,9 +14336,9 @@ function wizStep(w,t,dt){
   const ro=chan(w,'step',t)||[0,0];
   const F0=fwdOf(fy0),R0=rgtOf(fy0);
   const rx=rt[0]+F0.x*ro[0]+R0.x*ro[1],rz=rt[1]+F0.z*ro[0]+R0.z*ro[1];
-  let prev=w.root;w.root={x:rx,z:rz};
+  let prev=w.root,cx_=0,cz_=0,hx_=0,hz_=0;w.root={x:rx,z:rz};
   {const jd=prev?Math.hypot(rx-prev.x,rz-prev.z):0;if(jd>160){w.feet=null;w.hem=null;w.sl=null;w.hw=null;w.wd=null;w.ow=null;w.cape=null;prev=null}
-   else if(jd>40&&w.feet){const dx=rx-prev.x,dz=rz-prev.z;for(const f of w.feet){f.p=v3(f.p.x+dx,0,f.p.z+dz);if(f.st){f.st.a=v3(f.st.a.x+dx,0,f.st.a.z+dz);f.st.b=v3(f.st.b.x+dx,0,f.st.b.z+dz)}}}}
+   else if(jd>CARRY.v*dt){const sp=jd/dt,q=clamp((sp-CARRY.v)/230,0,1),cb=1-lerp(CARRY.v,CARRY.boot,q)/sp,ch=1-lerp(CARRY.v,CARRY.hem,q)/sp,dx=cx_=(rx-prev.x)*cb,dz=cz_=(rz-prev.z)*cb;hx_=(rx-prev.x)*ch;hz_=(rz-prev.z)*ch;w.thrT=t;if(w.feet)for(const f of w.feet){f.p=v3(f.p.x+dx,0,f.p.z+dz);if(f.st){f.st.a=v3(f.st.a.x+dx,0,f.st.a.z+dz);f.st.b=v3(f.st.b.x+dx,0,f.st.b.z+dz)}}}}
   const vel=prev?v3((rx-prev.x)/dt,0,(rz-prev.z)/dt):v3();
   w.vel=vel;
   const yaw=fy0+chan(w,'yaw',t),stance=.55,twL=chan(w,'twist',t+.06)-READY.twist,hy=yaw+stance+twL*.35;
@@ -14335,12 +14349,12 @@ function wizStep(w,t,dt){
   const home=[add(v3(rx,0,rz),add(mul(HF,-4.5*wide),mul(HR,-10*wide))),add(v3(rx,0,rz),add(mul(HF,5*wide),mul(HR,10*wide)))];   // 0 = off-hand side (back), 1 = wand side (front)
   if(!w.feet)w.feet=home.map(h=>({p:v3(h.x,0,h.z),st:null,l:0}));
   const ft=w.feet;
-  if(w.slideTo&&t<w.slideTo&&prev){const dx=rx-prev.x,dz=rz-prev.z;for(const f of ft){if(!f.st){f.p=v3(f.p.x+dx,0,f.p.z+dz)}}if(rnd()<.5)part(v3(ft[rnd()<.5?0:1].p.x,1,ft[0].p.z),v3(rr(-30,30),rr(10,40),rr(-30,30)),.3,'200,220,255',1.2,3,60,'mote')}
+  if(w.slideTo&&t<w.slideTo&&prev){const dx=rx-prev.x-cx_,dz=rz-prev.z-cz_;for(const f of ft){if(!f.st){f.p=v3(f.p.x+dx,0,f.p.z+dz)}}if(rnd()<.5)part(v3(ft[rnd()<.5?0:1].p.x,1,ft[0].p.z),v3(rr(-30,30),rr(10,40),rr(-30,30)),.3,'200,220,255',1.2,3,60,'mote')}
   for(let i=0;i<2;i++){const f=ft[i];if(f.st){f.st.u+=dt/f.st.d;const u=clamp(f.st.u,0,1),e=EASE.io(u);f.p=mix(f.st.a,f.st.b,e);f.l=Math.sin(Math.PI*u)*f.st.h;if(u>=1){f.st=null;f.l=0}}}
   if(!ft[0].st&&!ft[1].st&&!(w.slideTo&&t<w.slideTo)){
     const err=[0,1].map(i=>len(sub(home[i],ft[i].p))),i=err[0]>err[1]?0:1;
     if(err[i]>6.5){
-      const sp=len(vel),b=add(home[i],mul(vel,.09*Math.min(1,320/Math.max(1,sp))));
+      const vw=cx_||cz_?v3(vel.x-cx_/dt,0,vel.z-cz_/dt):vel,sp=len(vw),b=add(home[i],mul(vw,.09*Math.min(1,320/Math.max(1,sp))));
       if(w.stone){snd('stomp');shake(.8)}else snd('step');ft[i].st={a:ft[i].p,b:v3(b.x,0,b.z),u:0,d:clamp(.22-sp*.00035,.1,.22),h:2.5+Math.min(5,err[i]*.14)}
     }
   }
@@ -14399,10 +14413,10 @@ function wizStep(w,t,dt){
     let tp=add(v3(J_.pe.x,6.5*S_+bs,J_.pe.z),mul(dir,hemR*S_));
     [J_.kL,J_.kR,J_.fL,J_.fR].forEach((k,ki)=>{const d=sub(v3(tp.x,0,tp.z),v3(k.x,0,k.z)),dl=Math.hypot(d.x,d.z),min=(ki<2?7:9)*S_;if(dl<min){tp=add(tp,mul(v3(d.x,0,d.z),(min-dl)/(dl||1)))}});
     const n=w.hem[i];if(!n.init||w.stone){n.p=tp;n.init=true;n.v=v3();continue}
-    const a2=window.STUDIO?sub(mul(sub(tp,n.p),95),mul(n.v,9)):sub(mul(sub(tp,n.p),150),mul(n.v,11));a2.y-=40;n.v=add(n.v,mul(a2,dt));n.p=add(n.p,mul(n.v,dt));if(n.p.y<2.5){n.p.y=2.5;n.v.y=0}
+    const a2=window.STUDIO?sub(mul(sub(tp,n.p),95),mul(n.v,9)):sub(mul(sub(tp,n.p),150),mul(n.v,11));a2.y-=40;n.v=add(n.v,mul(a2,dt));n.p=add(n.p,mul(n.v,dt));if(hx_||hz_){n.p.x+=hx_;n.p.z+=hz_}if(Math.abs(n.p.y-tp.y)>CARRY.y*S_)n.p.y=tp.y+Math.sign(n.p.y-tp.y)*CARRY.y*S_;if(n.p.y<2.5){n.p.y=2.5;n.v.y=0}
   }
   if(!w.sl)w.sl=[{p:null,v:v3()},{p:null,v:v3()}];
-  [[J_.elL,J_.haL],[J_.elR,J_.haR]].forEach(([e,h],i)=>{const s=w.sl[i],tp=add(mix(e,h,.6),v3(0,-(w.sleeve||(w.C&&w.C.sleeve)||7)*S_,0));if(!s.p)s.p=tp;const a2=window.STUDIO?sub(mul(sub(tp,s.p),150),mul(s.v,10.5)):sub(mul(sub(tp,s.p),220),mul(s.v,12));a2.y-=60;s.v=add(s.v,mul(a2,dt));s.p=add(s.p,mul(s.v,dt))});
+  [[J_.elL,J_.haL],[J_.elR,J_.haR]].forEach(([e,h],i)=>{const s=w.sl[i],tp=add(mix(e,h,.6),v3(0,-(w.sleeve||(w.C&&w.C.sleeve)||7)*S_,0));if(!s.p)s.p=tp;const a2=window.STUDIO?sub(mul(sub(tp,s.p),150),mul(s.v,10.5)):sub(mul(sub(tp,s.p),220),mul(s.v,12));a2.y-=60;s.v=add(s.v,mul(a2,dt));s.p=add(s.p,mul(s.v,dt));if(hx_||hz_){s.p.x+=hx_;s.p.z+=hz_}});
   // coat tail / cape: a small cloth sheet hanging from the shoulders, verlet with distance constraints
   if(w.capeL&&!w.stone){
     const F=J_.CF,Rv=J_.CR,rows=4,cols=3,L=w.capeL*(w.stone?1:SY_)*1.08/rows;          // B1h: the cape grows with the body
@@ -14641,7 +14655,7 @@ function filmWand(hx,hy,tx,ty,C){
   const W=C&&C.wnd;if(!W){const s_=1;g.save();g.translate(hx,hy);eWand({hx:0,hy:0,tx:tx-hx,ty:ty-hy},C||{});g.restore();return}
   const dx=tx-hx,dy=ty-hy,L=Math.hypot(dx,dy)||1,ux=dx/L,uy=dy/L,sl=(W.len||100)/100,Lw=L*1.2*Math.min(1.25,Math.max(.8,sl));
   const bx=tx-ux*Lw,by=ty-uy*Lw,k=Lw/100,kx=Math.max(k*1.35,.5);          // the handle sits in the fist (the wand starts a little behind the hand); shape and thickness as in the wand editor
-  g.save();g.translate(bx,by);g.rotate(Math.atan2(dx,-dy));g.scale(kx,k);try{wxWandShape(W,100)}catch(e){}g.restore()
+  g.save();g.translate(bx,by);g.rotate(Math.atan2(dx,-dy));g.scale(kx,k);try{if(partOK())partDraw('w'+partId(W),()=>wxWandShape(W,100),dt=>{const T0=T,TT0=T_;T+=dt;T_+=dt;try{wxWandShape(W,100)}finally{T=T0;T_=TT0}});else wxWandShape(W,100)}catch(e){}g.restore()
 }
 function drawWfly(t,held){
   if(!WFLY.from||t<WFLY.t0)return;
@@ -15352,7 +15366,7 @@ function drawWiz(w,mir){
   const parts=[];
   const fwd=J.HF,CF=J.CF,CR=J.CR;
   // boots
-  for(const f of[J.fL,J.fR]){const q=P(f),kq=P(add(f,v3(0,8*SS,0)));const boot_=()=>{if(!q.v)return;limb(kq.X,kq.Y,q.X,q.Y,3.6*SS*q.k,3*SS*q.k,C.shoe||'#1b1417');if(C.fit&&C.fit.boots){const bq=P(add(f,v3(0,15*SS,0)));limb(bq.X,bq.Y,q.X,q.Y,4.4*SS*q.k,4*SS*q.k,C.fit.boots,'rgba(0,0,0,.4)');g.strokeStyle=C.fit.buckle||'#9a8a62';g.lineWidth=Math.max(.8,1.2*q.k);g.beginPath();g.moveTo(bq.X-4*q.k,bq.Y+2*q.k);g.lineTo(bq.X+4*q.k,bq.Y+2*q.k);g.stroke()}const tq=P(add(f,mul(fwd,(6)*SS)));g.fillStyle=(C.sole||'#0c0a0a');g.beginPath();g.ellipse((q.X+tq.X)/2,q.Y+.5*SS*q.k,Math.max(5.5*SS*q.k,Math.abs(tq.X-q.X)/2+3*SS*q.k),3.2*SS*q.k,0,0,6.28);g.fill()},out_=window.__studio?1:window.WD_HUBFILM?WD_HUBFILM.a():0;if(out_<=0){parts.push({d:q.z+1,f:boot_});continue}
+  for(const f of[J.fL,J.fR]){const q=P(f),kq=P(add(f,v3(0,8*SS,0)));const boot_=()=>{if(!q.v)return;if(!(LITE.on&&C.fit&&C.fit.boots))limb(kq.X,kq.Y,q.X,q.Y,3.6*SS*q.k,3*SS*q.k,C.shoe||'#1b1417');if(C.fit&&C.fit.boots){const bq=P(add(f,v3(0,15*SS,0)));limb(bq.X,bq.Y,q.X,q.Y,4.4*SS*q.k,4*SS*q.k,C.fit.boots,'rgba(0,0,0,.4)');g.strokeStyle=C.fit.buckle||'#9a8a62';g.lineWidth=Math.max(.8,1.2*q.k);g.beginPath();g.moveTo(bq.X-4*q.k,bq.Y+2*q.k);g.lineTo(bq.X+4*q.k,bq.Y+2*q.k);g.stroke()}const tq=P(add(f,mul(fwd,(6)*SS)));g.fillStyle=(C.sole||'#0c0a0a');g.beginPath();g.ellipse((q.X+tq.X)/2,q.Y+.5*SS*q.k,Math.max(5.5*SS*q.k,Math.abs(tq.X-q.X)/2+3*SS*q.k),3.2*SS*q.k,0,0,6.28);g.fill()},out_=window.__studio?1:window.WD_HUBFILM?WD_HUBFILM.a():0;if(out_<=0){parts.push({d:q.z+1,f:boot_});continue}
     const pz_=P(J.pe).z,rx_=p=>{const n=P(p),t=P(add(p,mul(fwd,6*SS)));return Math.max(5.5*SS*n.k,Math.abs(t.X-n.X)/2+3*SS*n.k)},gap_=P(J.fR).X-P(J.fL).X,sg_=Math.sign(P(J.hipR).X-P(J.hipL).X)||1,dx_=(f===J.fR?1:-1)*sg_*Math.max(0,Math.min(17*SS*q.k,rx_(J.fL)+rx_(J.fR))-gap_*sg_)/2*Math.min(1,out_);
     parts.push({d:Math.max(q.z+1,pz_+.9),f:()=>{g.save();g.translate(dx_,0);boot_();g.restore()}});
     parts.push({d:pz_+.3-(q.z<P(f===J.fR?J.fL:J.fR).z?.1:0),f:()=>{if(!q.v)return;const tq=P(add(f,mul(fwd,6*SS)));g.save();g.translate(dx_,0);g.beginPath();g.ellipse((q.X+tq.X)/2,q.Y+.5*SS*q.k,rx_(f),3.2*SS*q.k,0,0,6.28);g.clip();boot_();g.restore()}})}
@@ -15439,7 +15453,7 @@ function drawWiz(w,mir){
       g.fillStyle='#6a665e';g.fillRect(qh.X-1.6*k2,qh.Y-22*k2,3.2*k2,14*k2);
       const aw=w.awake&&!(w.freezeT&&T_>=w.freezeT&&!(w.thawT&&T_>=w.thawT))?w.awake(T_):0,ec=w.eyeC?w.eyeC(T_):'140,200,255';if(aw>0){litA(qh.X-3*k2,qh.Y+1*k2,3*k2,ec,.95*aw);litA(qh.X+3*k2,qh.Y+1*k2,3*k2,ec,.95*aw);litA(qh.X,qh.Y,10*k2,ec,.12*aw)}else{g.fillStyle='#55524b';g.fillRect(qh.X-4.5*k2,qh.Y,3*k2,1.4*k2);g.fillRect(qh.X+1.5*k2,qh.Y,3*k2,1.4*k2)}
       return}
-    const k=qh.k*1.06*SS,toCamV=nrm(sub(CM.p,J.hd)),hf=window.__studio?nrm(v3(J.HF.x,0,J.HF.z)):nrm(v3(w.look.x-J.hd.x,0,w.look.z-J.hd.z)),face=dot(hf,v3(toCamV.x,0,toCamV.z));
+    const k=qh.k*1.06*SS,toCamV=nrm(sub(CM.p,J.hd)),hf=window.__studio?nrm(v3(J.HF.x,0,J.HF.z)):nrm(v3(w.look.x-J.hd.x,0,w.look.z-J.hd.z)),face=Math.max(dot(hf,v3(toCamV.x,0,toCamV.z)),SIDE_ON&&T_>=w.thrT&&T_-w.thrT<.5?-.1:-9);
     const nk=P(add(J.ch,v3(0,4*SS,0)));
     const nsP_=P(add(J.hd,mul(hf,20*SS))),sN_=nsP_.X>=qh.X?1:-1,hsx_=(window.WX_NECK!==false&&face>=-.15)?sN_*Math.min(1,(1-Math.abs(face))*1.6)*3.4*k:0;
     g.fillStyle=cMix(sk,'#5a2e1a',.38);const sdV_=window.WX_SIDE!==false&&face<(window.WX_SIDEMAX??.6)&&face>=-.15&&C.hw!=='hood'&&!(C.fit&&C.fit.hood)&&C.id!=='dummy'&&C.id!=='vm';
@@ -15470,7 +15484,7 @@ function drawWiz(w,mir){
     const dH_=()=>{const T0=T;T=T_;RIGHEAD=true;window.__fTurn=face;window.__farE=(window.WX_FARE!==false&&face<.75&&face>=-.15)?sN_:0;try{drawChar(w.fake,C,{hx:0,hy:-54,tx:10,ty:-60},false)}catch(e){if(!w._e){w._e=1;console.error('head',e)}}finally{RIGHEAD=false;T=T0;window.__fTurn=null;window.__farE=0}};
     g.save();g.translate(qh.X+hsx_,qh.Y);g.rotate(mir?-tilt:tilt);g.scale(k*(PH_?1:sx),mir?-k:k);g.translate(0,72);
     if(C.id==='dummy'){sackHead(C);g.restore();return}
-    if(!PH_)dH_();else{
+    if(!PH_&&partOK()&&!C.stone){const fq_=Math.round(face*20)/20,far_=(window.WX_FARE!==false&&face<.75&&face>=-.15)?sN_:0,hd2_=dt=>{const T0=T,TT0=T_;T_=T_+dt;T=T_;RIGHEAD=true;window.__fTurn=fq_;window.__farE=far_;try{drawChar(w.fake,C,{hx:0,hy:-54,tx:10,ty:-60},false)}finally{RIGHEAD=false;T=T0;T_=TT0;window.__fTurn=null;window.__farE=0}};try{partDraw('h'+partId(C)+'|'+fq_+'|'+w.fake.dir+'|'+far_,()=>hd2_(0),hd2_)}catch(e){if(!w._e){w._e=1;console.error('head part',e)}}}else if(!PH_)dH_();else{
       const R_=17,N_=9,ph_=Math.abs(PH_),fl_=PH_<0,th_=[];for(let i=0;i<=N_;i++)th_.push(-Math.PI/2+(Math.PI-ph_)*i/N_);
       const xs_=th_.map(t=>R_*Math.sin(t)),xd_=th_.map((t,i)=>.3*xs_[i]+.7*R_*Math.sin(t+ph_)),S_=[];
       const aL_=Math.min(1.1,(xd_[1]-xd_[0])/(xs_[1]-xs_[0]));S_.push([-8*R_,xs_[0],aL_,xd_[0]-aL_*xs_[0]]);
@@ -15652,7 +15666,7 @@ addEventListener('resize',()=>{HUDXT_=0});
 // the bars' own hand: a dark glass track with a hairline, a fill with a little light along its top, a bright edge where it ends, small notches at the quarters
 function barTrack(x,y,w,h){g.fillStyle='rgba(8,11,18,.55)';g.fillRect(x,y,w,h);g.strokeStyle='rgba(236,233,226,.26)';g.lineWidth=1;g.strokeRect(x-.5,y-.5,w+1,h+1)}
 function barFill(x,y,w,h,c){if(w<.5)return;g.fillStyle=c;g.fillRect(x,y,w,h);g.fillStyle='rgba(255,255,255,.2)';g.fillRect(x,y,w,Math.max(1,h*.16));g.fillStyle='rgba(0,0,0,.17)';g.fillRect(x,y+h*.62,w,h*.38)}
-function barTicks(x,y,w,h){g.fillStyle='rgba(8,11,18,.7)';for(let q=1;q<4;q++)g.fillRect(Math.round(x+w*q/4)-1,y+h*.55,2,h*.45)}
+function barTicks(x,y,w,h){g.fillStyle='rgba(8,11,18,.7)';if(LITE.on){g.beginPath();for(let q=1;q<4;q++)g.rect(Math.round(x+w*q/4)-1,y+h*.55,2,h*.45);g.fill();return}for(let q=1;q<4;q++)g.fillRect(Math.round(x+w*q/4)-1,y+h*.55,2,h*.45)}
 function drawHP(t){if(window.WD_SK==='bars')return;const NW=FE.NW,W2=[A,G,BM].slice(0,NW),mh=W2.map((w,i)=>Math.max(1,FE.WT[i][0][WF.hp]));
   const NM=(SIDE_ON&&window.SIDENAMES)?window.SIDENAMES.concat(['']):[CAST&&CAST[0]?A.label:'Dravenmoor',CAST&&CAST[1]?G.label:'Eldric Vale','The Battle Mage'];
   const hpAt=(i,tt)=>wAt(i,Math.max(0,tt))[WF.hp];
@@ -15670,8 +15684,47 @@ function drawHP(t){if(window.WD_SK==='bars')return;const NW=FE.NW,W2=[A,G,BM].sl
     else if(NW<=2||row===0||!right){g.font='13px Georgia,serif';g.fillStyle='#e9e2cf';g.textAlign=right?'right':'left';
       menuName(NM[i].toUpperCase(),right?x+bw:x,yy+bh+(SIDE_ON?27:19),12,right)}});
   g.textAlign='left'}
-const LITE=window.WD_LITE=Object.assign({on:(()=>{try{return matchMedia('(pointer:coarse)').matches}catch(e){return false}})(),names:true,grass:true,keep:false,grade:true,light:true},window.WD_LITE||{});
+const LITE=window.WD_LITE=Object.assign({on:(()=>{try{return matchMedia('(pointer:coarse)').matches}catch(e){return false}})(),names:true,grass:true,keep:false,rows:true,rest:true,grade:true,light:true,parts:true},window.WD_LITE||{});
 const NAMEP=new Map();
+// PARTS: a head and a wand are drawn from 8 to 50 small shapes, the same ones picture after picture. Drawn once, twice as large, they are laid down as one picture, turned and moved as before.
+// Safe by its own check: before a part is kept, its drawing is listed at three moments. If the lists differ (it moves by itself), or it uses light, shadow or a place of its own, it is never kept.
+const WPART=window.WD_PARTS={m:new Map(),ids:new WeakMap(),nid:0,pic:0,last:0,madeAt:-9,made:0,used:0,drawn:0,no:0};
+function partId(o){let i=WPART.ids.get(o);if(!i)WPART.ids.set(o,i=++WPART.nid);return i}
+function partOK(){return LITE.on&&LITE.parts&&SIDE_ON&&!window.__studio&&!window.__warpH&&WD_HUBFILM.a()<=0}
+const PNAMES=Object.getOwnPropertyNames(CanvasRenderingContext2D.prototype).filter(n=>n!=='constructor'&&n!=='canvas');
+function partOnto(x,f){          // every call on g goes to x while f runs
+  const P=CanvasRenderingContext2D.prototype,old=[];
+  for(const n of PNAMES){old.push(Object.getOwnPropertyDescriptor(g,n));const d=Object.getOwnPropertyDescriptor(P,n);
+    Object.defineProperty(g,n,typeof d.value==='function'?{configurable:true,writable:true,value:(...a)=>x[n](...a)}:{configurable:true,get:()=>x[n],set:v=>{x[n]=v}})}
+  try{f()}finally{PNAMES.forEach((n,i)=>{delete g[n];if(old[i])Object.defineProperty(g,n,old[i])})}}
+function partList(f){            // the drawing as a list, and the box it fills
+  const L=[],B=[1e9,1e9,-1e9,-1e9],st=[];let m=[1,0,0,1,0,0],bad=false,lw=1;const V={fillStyle:'#000000',strokeStyle:'#000000',globalAlpha:1,globalCompositeOperation:'source-over',lineWidth:1,font:'10px sans-serif',shadowBlur:0,filter:'none'};
+  const pt=(x,y,r=0)=>{const X=m[0]*x+m[2]*y+m[4],Y=m[1]*x+m[3]*y+m[5],R=r*Math.max(Math.hypot(m[0],m[1]),Math.hypot(m[2],m[3]));B[0]=Math.min(B[0],X-R);B[1]=Math.min(B[1],Y-R);B[2]=Math.max(B[2],X+R);B[3]=Math.max(B[3],Y+R)};
+  const mul_=(a,b,c,d,e,f)=>{m=[m[0]*a+m[2]*b,m[1]*a+m[3]*b,m[0]*c+m[2]*d,m[1]*c+m[3]*d,m[0]*e+m[2]*f+m[4],m[1]*e+m[3]*f+m[5]]};
+  const s=v=>typeof v==='number'?v.toFixed(3):v&&typeof v==='object'?(v.pl?v.pl.join():'#'+partId(v)):String(v);
+  const grad=(...a)=>{const o={pl:a.map(s),addColorStop(p,c){o.pl.push(p,c)}};return o};
+  const F={save(){st.push([m.slice(),{...V}])},restore(){const q=st.pop();if(q){m=q[0];Object.assign(V,q[1])}},translate(x,y){mul_(1,0,0,1,x,y)},scale(x,y){mul_(x,0,0,y,0,0)},rotate(a){const c=Math.cos(a),q=Math.sin(a);mul_(c,q,-q,c,0,0)},transform:mul_,
+    moveTo:(x,y)=>pt(x,y,V.lineWidth),lineTo:(x,y)=>pt(x,y,V.lineWidth),quadraticCurveTo(a,b,x,y){pt(a,b,V.lineWidth);pt(x,y,V.lineWidth)},bezierCurveTo(a,b,c,d,x,y){pt(a,b,V.lineWidth);pt(c,d,V.lineWidth);pt(x,y,V.lineWidth)},arcTo(a,b,c,d){pt(a,b,V.lineWidth);pt(c,d,V.lineWidth)},
+    arc:(x,y,r)=>pt(x,y,Math.abs(r)+V.lineWidth),ellipse:(x,y,a,b)=>pt(x,y,Math.max(Math.abs(a),Math.abs(b))+V.lineWidth),rect(x,y,w,h){pt(x,y);pt(x+w,y+h);pt(x+w,y);pt(x,y+h)},drawImage(i,...a){const[x,y,w,h]=a.length>4?a.slice(4):a.length>2?a:[a[0],a[1],i.width,i.height];pt(x,y);pt(x+w,y+h);pt(x+w,y);pt(x,y+h)},
+    createLinearGradient:grad,createRadialGradient:grad,createConicGradient:grad,createPattern(){bad=true;return null},getLineDash:()=>[],measureText:()=>{bad=true;return{width:0}},beginPath(){},closePath(){},fill(){},stroke(){},clip(){},setLineDash(){}};
+  F.fillRect=F.strokeRect=F.roundRect=F.rect;
+  partOnto(new Proxy({},{get:(_,n)=>n in V?V[n]:F[n]?(...a)=>{if(!/^create/.test(n))L.push(n+a.map(s).join());return F[n](...a)}:typeof CanvasRenderingContext2D.prototype.__lookupGetter__(n)==='function'?'':(()=>{bad=true}),
+    set:(_,n,v)=>{V[n]=v;L.push(n+s(v));if(n==='globalCompositeOperation'&&v!=='source-over'||n==='shadowBlur'&&v||n==='filter'&&v!=='none')bad=true;return true}}),f);
+  return{s:L.join(';'),B,bad:bad||st.length>0||!L.length}}
+function partDraw(key,f,at){        // f draws the part in its own coordinates; at(dt) = the same drawing dt seconds later
+  const now=performance.now();if(now-WPART.last>700)WPART.m.clear();WPART.last=now;
+  let e=WPART.m.get(key);if(!e){if(WPART.m.size>90)WPART.m.clear();WPART.m.set(key,e={n:0,pic:WPART.pic})}
+  const q=g.getTransform(),sx=Math.hypot(q.a,q.b),sy=Math.hypot(q.c,q.d);
+  if(e.no||g.globalAlpha!==1||g.globalCompositeOperation!=='source-over'||g.shadowBlur){WPART.drawn++;f();return}
+  if(!e.c||e.sx<sx*1.4||e.sx>sx*3.4||e.sy<sy*1.4||e.sy>sy*3.4){
+    if(e.pic!==WPART.pic){e.n++;e.pic=WPART.pic}
+    if(e.n<3||WPART.madeAt===WPART.pic){WPART.drawn++;f();return}          // new: first draw it as always; at most one is kept a picture
+    WPART.madeAt=WPART.pic;const l=partList(()=>at(0)),B=l.B,w=B[2]-B[0]+2,h=B[3]-B[1]+2,kx=sx*2,ky=sy*2;
+    if(l.bad||partList(()=>at(.37)).s!==l.s||partList(()=>at(1.93)).s!==l.s||!(w*kx<700&&h*ky<700)){e.no=true;WPART.no++;f();return}
+    const c=document.createElement('canvas');c.width=Math.ceil(w*kx);c.height=Math.ceil(h*ky);const x=c.getContext('2d');x.setTransform(kx,0,0,ky,(1-B[0])*kx,(1-B[1])*ky);partOnto(x,()=>at(0));
+    Object.assign(e,{c,sx:kx,sy:ky,x:B[0]-1,y:B[1]-1,w:c.width/kx,h:c.height/ky,n:0});WPART.made++}
+  WPART.used++;g.drawImage(e.c,e.x,e.y,e.w,e.h)}
+
 function menuName(t,X,Y,px,right){
   if(!LITE.on||!LITE.names||!SIDE_ON||!Object.prototype.hasOwnProperty.call(g,'setTransform')){menuName0(t,X,Y,px,right,g);return}
   const k=RS,fx=X*k-Math.floor(X*k),fy=Y*k-Math.floor(Y*k),key=[t,px,right?1:0,k,fx.toFixed(3),fy.toFixed(3),g.shadowBlur].join('|');let n=NAMEP.get(key);
@@ -16005,6 +16058,28 @@ function field(hy){
   for(let r=0;r<FL.length;r++){fieldLayer(r,FL[r][0],D,eye);
     if(r===1){const M=g.createLinearGradient(0,hy-34,0,hy+44);M.addColorStop(0,'rgba(142,148,154,0)');M.addColorStop(.42,'rgba(142,148,154,.42)');M.addColorStop(1,'rgba(142,148,154,0)');g.globalAlpha=1;g.fillStyle=M;g.fillRect(0,hy-34,FW,78)}}          // mist where the field meets the sky, so the horizon is never a ruled line
   g.restore()}
+const ROWS=window.WD_ROWS={s:[],pic:-1,left:0,made:0,kept:0,plain:0,err:.35,n:[]};
+// true when row r could be laid down from its kept picture (made anew first when it has to be)
+function rowKept(r,z,h,w,step,k,m0,paint){
+  const a=m0.a,hd=h*a;if(hd>48||hd<1)return false;
+  const at=X=>{const q=prj(v3(X,0,z));return q.v?[q.X*a+m0.e,q.Y*a+m0.f]:null},A3=S=>[S.w0,(S.w0+S.w1)/2,S.w1].map(at);
+  if(ROWS.pic!==WPART.pic){ROWS.pic=WPART.pic;ROWS.left=70}
+  const now=performance.now();let S=ROWS.s[r];if(!S)S=ROWS.s[r]={c:null,at:-1e9};if(now-S.at>700)S.k=0;S.at=now;
+  const pad=60,W=cv.width+pad*2;let s=1,x=-pad,sl=0,y=0,must=true,err=9;
+  if(S.k&&S.W===W&&S.a===a&&S.v===FIELD.wind){          // where three of its places are now, against where they were painted: moved, larger, leaning. What is left over must stay under a third of a pixel
+    const q=A3(S),o=S.q;if(q[0]&&q[1]&&q[2]){s=(q[2][0]-q[0][0])/(o[2][0]-o[0][0]);x=q[0][0]-(o[0][0]+pad)*s;sl=(q[2][1]-q[0][1]-(o[2][1]-o[0][1])*s)/((o[2][0]-o[0][0])*s);y=q[0][1]-(o[0][1]-S.oy)*s-sl*(q[0][0]-x);
+      const rx=q[1][0]-((o[1][0]+pad)*s+x),ry=q[1][1]-((o[1][1]-S.oy)*s+y+sl*(q[1][0]-x));
+      must=Math.abs(rx)>.4||Math.abs(ry)>.3||Math.abs(s-1)>.015||Math.abs(sl)>.02||x>0||x+W*s<cv.width||Math.abs(hd/s-S.h)>.5;
+      err=(Math.abs(T_-S.t)*.24+Math.abs(q[1][0]-o[1][0])/cv.width*1.2)*FIELD.wind*hd}}
+  if(must||err>ROWS.err&&(ROWS.left>0||err>ROWS.err*2)){
+    S.w0=CM.p.x-FW*.45/k;S.w1=CM.p.x+FW*.45/k;const q=A3(S);if(!q[0]||!q[1]||!q[2]){S.k=0;return false}
+    const lean=Math.abs(q[2][1]-q[0][1])*.75,y1=Math.min(q[0][1],q[2][1]),y2=Math.max(q[0][1],q[2][1]),top=Math.floor(y1-lean-hd*1.4)-2,H=Math.ceil(y2+lean+hd*.06)+3-top;
+    if(!S.c){S.c=document.createElement('canvas');S.g=S.c.getContext('2d')}
+    if(S.c.width!==W||S.c.height<H||S.c.height>H*2+8){S.c.width=W;S.c.height=Math.ceil(H*1.2)}
+    ST0.call(S.g,1,0,0,1,0,0);S.g.clearRect(0,0,W,S.c.height);S.g.imageSmoothingEnabled=true;
+    const n=paint(S.g,pad+m0.e,m0.f-top,pad/a);ROWS.left-=n;ROWS.made++;ROWS.n[r]=(ROWS.n[r]||0)+n;
+    S.k=k;S.W=W;S.a=a;S.h=hd;S.t=T_;S.q=q;S.oy=top;S.H=H;S.v=FIELD.wind;s=1;x=-pad;y=top;sl=0}
+  ROWS.kept++;ST0.call(g,s,sl*s,0,s,x,y);g.drawImage(S.c,0,0,W,S.H,0,0,W,S.H);ST0.call(g,m0.a,0,0,m0.d,m0.e,m0.f);return true}
 function fieldLayer(r,z,D,eye){if(window.WD_SK==='grass')return;const cz=D+z;if(cz<70)return;const k=CM.foc/cz,H0=FL[r][1],q=prj(v3(CM.p.x,0,z));if(!q.v||q.Y-H0*k*1.4>FH)return;
   // in front the grass stays under the line of the feet
   const H=z>0?H0:Math.min(H0,eye*-z/D*.95+2.5),h=H*k/.86,w=H0*k/.86*FCW/FCH*(z>800?1.8:z>0?1.25:1.5),step=w*.5/k,x0=CM.p.x-(FW/2+w)/k,i0=Math.floor(x0/step),i1=Math.ceil((CM.p.x+(FW/2+w)/k)/step),d=clamp(z/2300,0,1);
@@ -16012,6 +16087,11 @@ function fieldLayer(r,z,D,eye){if(window.WD_SK==='grass')return;const cz=D+z;if(
   // in front each layer goes on down to the edge of the picture in its own tone, so no row ever ends in a ruled line (tall screens see far below the last one)
   if(z<0){const l=prj(v3(CM.p.x-200,0,z)),e=prj(v3(CM.p.x+200,0,z));if(l.v&&e.v&&l.X!==e.X){const m=(e.Y-l.Y)/(e.X-l.X),y=X=>l.Y+(X-l.X)*m+h*.04-Math.max(1.5,h*.1);g.fillStyle='rgb('+FL[r][2]+')';g.beginPath();g.moveTo(0,y(0));g.lineTo(FW,y(FW));g.lineTo(FW,FH+2);g.lineTo(0,FH+2);g.closePath();g.fill()}}
   const B=LITE.on&&LITE.grass?g.getTransform():null,FAST=B&&!B.b&&!B.c;
+  const clumps=(X,ex,fy,more)=>{const q_=Math.ceil(more/k/step);for(let i=i0-q_;i<=i1+q_;i++){const n=Math.imul(i*2+r*31+7,2654435761)>>>8,wx=(i+(n%97)/97*.35)*step,p=prj(v3(wx,0,z));if(!p.v)continue;
+    const wd=fieldWind(p.X/FW,1-d,T_)*.15*FIELD.wind,m=z>200?.62+.62*Math.pow(.5+.3*Math.sin(wx*.0043+r*1.9)+.2*Math.sin(wx*.0131+r*3.1),1.5)+((n>>7)%64)/64*.1:.86+((n>>7)%64)/64*.24;
+    ST0.call(X,B.a,0,-wd*B.a,B.d,p.X*B.a+ex,(p.Y+h*.04)*B.d+fy);X.drawImage(FATLAS,(n%FSH)*FCW+2,r*FCH+3,FCW-4,FCH-4,-w/2,-h*m,w,h*m)}return i1-i0+1+2*q_};
+  if(FAST&&LITE.rows&&SIDE_ON&&!window.__studio&&g.globalAlpha===1&&WD_HUBFILM.a()<=0&&rowKept(r,z,h,w,step,k,B,clumps))return;
+  ROWS.plain++;
   for(let i=i0;i<=i1;i++){const n=Math.imul(i*2+r*31+7,2654435761)>>>8,wx=(i+(n%97)/97*.35)*step,p=prj(v3(wx,0,z));if(!p.v)continue;
     // the field grows in long drifts: here it stands up against the sky, there it lies low
     const wd=fieldWind(p.X/FW,1-d,T_)*.15*FIELD.wind,m=z>200?.62+.62*Math.pow(.5+.3*Math.sin(wx*.0043+r*1.9)+.2*Math.sin(wx*.0131+r*3.1),1.5)+((n>>7)%64)/64*.1:.86+((n>>7)%64)/64*.24;
@@ -16060,7 +16140,7 @@ function bakeBG(hy,paint){
 function gradeIn(t){const m=moodAt(t),a=m[9];if(a<.01)return 0;const c=[10,11,12].map(i=>lerp(255,m[i],a*1.2)),q=(c[0]+c[1]+c[2])/3;return q>235&&Math.max(...c)-Math.min(...c)<4?1-q/255:0}
 let VIGG=null;function vigWith(d){if(VIGG&&VIGG.d===d&&VIGG.v===window.__VIG)return VIGG.c;const v=window.__VIG,c=document.createElement('canvas');c.width=v.width;c.height=v.height;const x=c.getContext('2d');x.fillStyle='rgba(0,0,0,'+d+')';x.fillRect(0,0,c.width,c.height);x.drawImage(v,0,0);VIGG={d,v,c};return c}
 function render(){
-  window.__TRKL=window.__TRKL_||[];window.__TRKL_=[];
+  WPART.pic++;window.__TRKL=window.__TRKL_||[];window.__TRKL_=[];
   const P_=window.WD_PROF&&WD_PROF.on?WD_PROF:null;let _t=P_?performance.now():0;const C_=P_?(P_.cur={cam:0,arena:0,solids:0,wiz:0,light:0,spells:0,post:0,hud:0}):null;const mk=k=>{if(!P_)return;const t=performance.now();C_[k]+=t-_t;_t=t};
   const c=camAt(T_);
   // shake: small, decaying, never random-walking the shot
@@ -16327,40 +16407,46 @@ const LWI=i=>i===0?A:G;
 function liveTickOnce(){
   const i=FE_REC.liveTick();
   const rd=(window.WD_NET&&WD_NET.on)?WD_NET.takeRedo():null;          // WD_NET: a rollback replayed ticks rd..i-1: take back what the film read from them, read them again
-  if(rd!==null&&rd!==undefined&&rd<i){liveRewind(rd);for(let j=rd;j<i;j++)liveConsume(j)}
+  if(rd!==null&&rd!==undefined&&rd<i){liveRewind(rd);for(let j=rd;j<i;j++)liveConsume(j,true)}
   liveConsume(i)}
 function liveRewind(r){const tr=r/TPS-1e-9;
   for(let k=0;k<2;k++){const w=LWI(k);if(FE.WT[k].length>r)FE.WT[k].length=r;
     const a=w.rootK;if(a){let j=a.length;while(j>0&&a[j-1][0]>tr)j--;a.length=j}
     const b=LV.base[k];if(b){let j=b.length;while(j>0&&b[j-1][0]>tr)j--;b.length=j}}
   for(const [id,T] of FE.TRK){if(T.pts.length&&T.pts[0][0]>=r){FE.TRK.delete(id);continue}
-    let j=T.pts.length;while(j>0&&T.pts[j-1][0]>=r)j--;T.pts.length=j;const last=j?T.pts[j-1][0]:-1;if(j)T.t1=last/TPS;if(T.end!=='live'&&last>=r-1)T.end='live'}
+    let j=T.pts.length;while(j>0&&T.pts[j-1][0]>=r)j--;T.pts.length=j;while(T.refl.length&&T.refl[T.refl.length-1]>=j)T.refl.pop();const last=j?T.pts[j-1][0]:-1;if(j)T.t1=last/TPS;if(T.end!=='live'&&last>=r-1)T.end='live'}
   let q=Math.min(LV.ev0,FE.R.ev.length);while(q>0&&FE.R.ev[q-1].t>=r)q--;LV.ev0=q;LV.tick=r-1}
-function liveSeen(e){const S=LV.seen||(LV.seen=new Map());const k=e.type+'|'+e.w+'|'+(e.k||e.s||'')+'|'+e.t+'|'+(e.p!==undefined?e.p:'')+'|'+(e.a||'');if(S.has(k))return true;S.set(k,e.t);
-  if(S.size>600)for(const [kk,tt] of S)if(tt<e.t-200)S.delete(kk);return false}
+// shown once: S = what was shown (name -> ticks), ev = the list as it stands now. The same thing a few ticks off is the same thing if its old tick is gone from the list.
+window.WD_ONCE=function(S,e,ev){const k=e.type+'|'+e.w+'|'+(e.k||e.s||'')+'|'+(e.p!==undefined?e.p:'')+'|'+(e.a||'');let L=S.get(k);if(!L)S.set(k,L=[]);if(L.includes(e.t))return true;
+  if(ev)for(let i=0;i<L.length;i++){const t=L[i];if(Math.abs(t-e.t)>10)continue;let there=false;for(let j=ev.length-1;j>=0&&ev[j].t>=t-1;j--){const x=ev[j];if(x.t===t&&x.type===e.type&&x.w===e.w&&(x.k||x.s||'')===(e.k||e.s||'')&&String(x.p)===String(e.p)&&x.a===e.a){there=true;break}}if(!there){L[i]=e.t;return true}}
+  L.push(e.t);if(L.length>12)L.shift();if(S.size>600)for(const [q,l] of S)if(l[l.length-1]<e.t-200)S.delete(q);return false};
+// the end of a spell, a flick, a ricochet: once per spell
+function liveOnce(k,t){const S=LV.once||(LV.once=new Map()),o=S.get(k);if(o!==undefined&&Math.abs(o-t)<=.4)return true;S.set(k,t);if(S.size>400)for(const [q,u] of S)if(u<t-5)S.delete(q);return false}
+function liveSeen(e){return WD_ONCE(LV.seen||(LV.seen=new Map()),e,FE.R.ev)}
 function liveForget(t){const old=t-5,keep=(L,f)=>{let n=0;for(let j=0;j<L.length;j++)if(f(L[j]))L[n++]=L[j];L.length=n};
   for(const w of ALLW){keep(w.clips,c=>c.t0+c.dur>old);if(w.dyn)keep(w.dyn,c=>c.t0+c.dur>old)}
   keep(TL,e=>!e.done||e.t>old);keep(SHD,s=>s.t1>old);
   for(const [id,T] of FE.TRK)if(T.end!=='live'&&T.t1<old)FE.TRK.delete(id)}
-function liveConsume(i){
+function liveConsume(i,again){          // again: a tick that was shown before and is read a second time
+  const NET_=window.WD_NET&&WD_NET.on;
   if(i%60===59)liveForget(i/TPS);
   const R=FE.R,tk=R.ticks[i],t=i/TPS;FE.n=R.ticks.length;LV.tick=i;
-  for(let k=0;k<2;k++){const w=LWI(k),s=tk.w[k];FE.WT[k].push(s);const p=mapP(s[0],0,0);w.rootK.push([t,[p.x,p.z],'l']);LV.base[k].push([t,mapHB(s[1]),'l']);liveStates(w,k,s,t,i)}
+  for(let k=0;k<2;k++){const w=LWI(k),s=tk.w[k];FE.WT[k].push(s);const p=mapP(s[0],0,0);w.rootK.push([t,[p.x,p.z],'l']);LV.base[k].push([t,mapHB(s[1]),'l']);if(!again)liveStates(w,k,s,t,i)}          // shield, ice, lift, smoke follow the newest tick only
   // spells in flight
   const seen=new Set();
   for(const p of tk.p){seen.add(p[0]);let T=FE.TRK.get(p[0]);if(!T){T={id:p[0],k:p[1],o0:p[5],pts:[],t0:t,t1:t,end:'live',refl:[]};FE.TRK.set(p[0],T)}
     const L=T.pts[T.pts.length-1];T.pts.push([i,p[2],p[3],p[4],p[5],p[6],p[7]]);T.t1=t;
-    if(VFXON&&L&&!L[6]&&p[7]&&L[4]===p[5]){const q2=mapP(p[2],p[3],p[4]);ev(t,()=>vRicochet(T,q2))}          // a swept-away spell (normal Flick): the same wand-cut
-    if(L&&L[4]!==p[5]){T.refl.push(T.pts.length-1);const q=mapP(p[2],p[3],p[4]),s=spv(T.k);ev(t,()=>{if(VFXON)vflickFx(T,q,T_);if(!VFXON)ring(q,v3(1,0,0),'255,240,190',4,50,.3);burst(q,VFXON?10:34,260,s.sp,.4,2);flash(.12,'255,240,200');shake(4);snd('deflect');snd('shield',{big:false})})}}
+    if(VFXON&&L&&!L[6]&&p[7]&&L[4]===p[5]&&!(NET_&&liveOnce('ric'+p[0],t))){const q2=mapP(p[2],p[3],p[4]);ev(t,()=>vRicochet(T,q2))}          // a swept-away spell (normal Flick): the same wand-cut
+    if(L&&L[4]!==p[5]){T.refl.push(T.pts.length-1);if(NET_&&liveOnce('fl'+p[0]+'|'+p[5],t))continue;const q=mapP(p[2],p[3],p[4]),s=spv(T.k);ev(t,()=>{if(VFXON)vflickFx(T,q,T_);if(!VFXON)ring(q,v3(1,0,0),'255,240,190',4,50,.3);burst(q,VFXON?10:34,260,s.sp,.4,2);flash(.12,'255,240,200');shake(4);snd('deflect');snd('shield',{big:false})})}}
   const evs=[];while(LV.ev0<R.ev.length&&R.ev[LV.ev0].t<=i)evs.push(R.ev[LV.ev0++]);
   for(const T of FE.TRK.values())if(T.end==='live'&&!seen.has(T.id)){T.end=liveEndOf(T,evs);liveTrackEnd(T)}
-  const NET_=window.WD_NET&&WD_NET.on;for(const e of evs){if(NET_&&liveSeen(e))continue;liveEvent(e,t)}
+  for(const e of evs){if(NET_&&liveSeen(e))continue;liveEvent(e,t)}
 }
 function liveEndOf(T,evs){for(const e of evs){if(e.type==='hit'&&e.p===T.id){T.tw=e.w;return'hit'}if(e.type==='clash'&&(e.a===T.id||e.b===T.id))return'clash'}
   const L=T.pts[T.pts.length-1];for(const e of evs)if(e.type==='note'&&Math.abs(e.x-L[1])<160&&/BLOCKED|ABSORB/.test(e.s))return'blocked';
   {const pe=mapP(L[1],L[2],L[3]);for(const S_ of SHD)if(S_.c&&T.t1>=S_.t0-.05&&T.t1<=S_.t1+.15&&len(sub(S_.c,pe))<150)return'blocked'}          // V90Q fix: a spell that dies at a raised Aegis was blocked, not a miss (it used to fly on as a ghost through the wizard)
   return'miss'}
-function liveTrackEnd(T){const t=T.t1;
+function liveTrackEnd(T){const t=T.t1;if(window.WD_NET&&WD_NET.on&&liveOnce('end'+T.id+T.k+T.end,t))return;
   if(T.end==='hit')ev(t,()=>impactFx(T,'hit'));else if(T.end==='blocked')ev(t,()=>impactFx(T,'block'));
   else if(T.end==='miss'){const L=T.pts[T.pts.length-1],P0=T.pts[Math.max(0,T.pts.length-3)];ev(t,()=>{const a=mapP(P0[1],P0[2],P0[3]),b=mapP(L[1],L[2],L[3]),dtk=Math.max(1,L[0]-P0[0])/30,v=mul(sub(b,a),1/dtk);if(len(v)<50)return;
     const s=spv(T.k);BOLTS.push({type:'v80',k:T.k,s:{c:s.c,k:s.k,r:s.r,tr:s.tr,spark:s.sp,spd:len(v)},p:b,v,cast:null,alive:true,age:0,hist:[],bend:null,seed:T.id*7,name:'miss'})})}}
@@ -18097,6 +18183,7 @@ function fxErr(w,er){FXERR.n++;const m=w+': '+(er&&er.message);if(FXERR.seen.has
 // ---- events from the recorder
 let evR=null,evi=0;
 function pollEvents(t){const FE=F()&&F().FE&&F().FE();const R=FE&&FE.R;if(!R)return;if(R!==evR){evR=R;evi=0}const ev=R.ev,tps=1/(R.dt||1/60);
+  if(window.WD_NET&&WD_NET.on){const S=R.fxSeen||(R.fxSeen=new Map());let j=ev.length;const lo=(R.ticks?R.ticks.length:1e9)-40;while(j>0&&ev[j-1].t>=lo)j--;for(;j<ev.length;j++){const e=ev[j];if(WD_ONCE(S,e,ev))continue;evi=j;try{onEvent(e,e.t/tps)}catch(er){fxErr('event '+(e&&e.k),er)}}evi=ev.length;return}
   for(;evi<ev.length;evi++){const e=ev[evi];try{onEvent(e,e.t/tps)}catch(er){fxErr('event '+(e&&e.k),er)}}}
 const WZ=i=>i===0?F().A:F().G;
 function chestOf(w){return w&&w.J&&w.J.ch?w.J.ch:null}
@@ -18308,7 +18395,7 @@ let SZK='';function sizeToFilm(){const c=app.canvas,r=cv.getBoundingClientRect()
 FX.flags={fire:true,shocks:false};
 FX.refit=w=>{FW=w;if(!app||!app.renderer)return;app.renderer.resize(FW,FH);filmSprite.width=FW;dispRT.resize(FW,FH);{const a=L.bloomRT,b=L.blurRT;L.bloomRT=PIXI.RenderTexture.create({width:FW,height:FH,resolution:.5});L.blurRT=PIXI.RenderTexture.create({width:FW/4,height:FH/4,resolution:1});L.blurS.texture=L.bloomRT;L.bloom.texture=L.blurRT;a.destroy(true);b.destroy(true)}cvW=0;SZK=''};
 FX.overlay=true;FX.copying=null;FX.clear=false;          // Zzey: overlay mode on (no per-frame copy of the duel)
-function emptyG(c){try{return!!(c.context&&c.context.instructions&&c.context.instructions.length===0&&!(c.children&&c.children.length))}catch(e){return false}}
+function emptyG(c){try{if(window.WD_LITE&&WD_LITE.on&&WD_LITE.rest&&c.constructor===PIXI.Container&&!anyVis(c))return true;return!!(c.context&&c.context.instructions&&c.context.instructions.length===0&&!(c.children&&c.children.length))}catch(e){return false}}
 function anyVis(C){const a=C.children;for(let i=0;i<a.length;i++){const c=a[i];if(c.visible&&c.renderable!==false&&c.alpha>.005&&!emptyG(c))return true}return false}
 // the air bends in a small circle: the picture there is taken aside and put back in rings, each moved as far as the old filter moved it
 let BC=null,BG=null;function bend(){const k=cv.width/FW,ST=CanvasRenderingContext2D.prototype.setTransform;
@@ -18338,9 +18425,9 @@ let LBM=null;function batchMake(){const im=window.WD_VTX?WD_VTX():{},K=Object.ke
   const src=new PIXI.CanvasSource({resource:c,autoGenerateMipmaps:true,scaleMode:'linear'}),sh=PIXI.Shader.from({gl:{vertex:'in vec2 aPosition;in vec2 aUV;in vec4 aCol;in vec4 aLine;out vec2 vUV;out vec4 vCol;out vec4 vL;void main(){gl_Position=vec4(aPosition,0.,1.);vUV=aUV;vCol=aCol;vL=aLine;}',
     fragment:'in vec2 vUV;in vec4 vCol;in vec4 vL;uniform sampler2D uTexture;void main(){float t=texture(uTexture,vUV).a;float l=clamp(vL.w+.5-length(vec2(vL.x-clamp(vL.x,vL.z>5000.?-1e4:0.,vL.z),vL.y)),0.,1.);gl_FragColor=vCol*(vL.w<0.?t:l);}'},resources:{uTexture:src,uSampler:src.style}});
   const m=new PIXI.Mesh({geometry:geo,shader:sh});m.blendMode='add';m.cullable=false;m.visible=false;stage.addChild(m);LBM={m,GEO};
-  B.begin=(g,scale,W,H)=>{const lo=window.WD_BATCHMIN===undefined?100:window.WD_BATCHMIN;B.many=B.c>=(B.many?lo*.7:lo);B.c=0;B.n=0;B.scale=scale;B.fw=W;B.fh=H;B.on=!!(B.many&&FX.active&&FX.ready&&FX.overlay&&(window.WD_FXMODE||'on')==='on'&&!(window.WD_CALM&&WD_CALM.on)&&WD_HUBFILM.a()<=0&&window.WD_BATCH!==false&&!(app.renderer.gl&&app.renderer.gl.isContextLost()));
+  B.begin=(g,scale,W,H)=>{const lo=window.WD_BATCHMIN===undefined?100:window.WD_BATCHMIN;B.many=B.c>=(B.many?lo*.7:lo);B.c=0;B.n=0;B.scale=scale;B.fw=W;B.fh=H;B.on=!!(B.many&&FX.active&&FX.ready&&FX.overlay&&(window.WD_FXMODE||'on')==='on'&&!(window.WD_CALM&&WD_CALM.on)&&WD_HUBFILM.a()<=0&&B.want()&&!(app.renderer.gl&&app.renderer.gl.isContextLost()));
     const k=window.WD_NIGHT&&WD_NIGHT.on?0:window.WD_LIFT===undefined?1:window.WD_LIFT;B.lift=[1-30*k/255,1-29*k/255,1-32*k/255]};}
-function batchShow(){if(!LBM){batchMake();if(!LBM)return false}const B=window.WD_LB,n=B.n;if(n){const G=LBM.GEO.find(g=>g.z>=n),q=G.q[G.i^=1];B.pos.fill(0,n*48,G.z*48);q.buf.update();LBM.m.geometry=q.geo}LBM.m.visible=n>0;return n>0}
+function batchShow(){if(!LBM&&!window.WD_LB.want())return false;if(!LBM){batchMake();if(!LBM)return false}const B=window.WD_LB,n=B.n;if(n){const G=LBM.GEO.find(g=>g.z>=n),q=G.q[G.i^=1];B.pos.fill(0,n*48,G.z*48);q.buf.update();LBM.m.geometry=q.geo}LBM.m.visible=n>0;return n>0}
 FX.frame=function(){
   if(!FX.ready||!FX.active||!F()||!F().A)return;const t0=performance.now(),dt=Math.min(.05,(t0-lastT)/1000);lastT=t0;const t=F().t;
   sizeToFilm();const MODE_=window.WD_FXMODE||'on';
@@ -18727,7 +18814,7 @@ body.studio:not(.live) #c{display:none}          /* the game canvas only shows i
 #ldsky{position:absolute;inset:0;width:100%;height:100%}
 #ldstage{position:absolute;inset:0}
 #ldstage .fig{position:absolute;bottom:11%;left:56%;height:80%;transform:translateX(-50%);transition:transform .45s cubic-bezier(.2,.7,.2,1),opacity .45s,filter .45s;pointer-events:none;will-change:transform}
-#ldstage canvas.fig{inset:auto auto 11% 56%;width:auto;margin:0;display:block;max-width:none;max-height:none}#ldstage canvas.fig.side{bottom:17%}\n#ldstage .fig.side{height:43%;bottom:17%;opacity:.22;filter:saturate(.5) brightness(.5) blur(.8px)}
+#ldstage canvas.fig{inset:auto auto 11% 56%;width:auto;margin:0;display:block;max-width:none;max-height:none}#ldstage canvas.fig.side{bottom:17%}#ldstage .fig.side{height:43%;bottom:17%;opacity:.22;filter:saturate(.5) brightness(.5) blur(.8px)}
 #ldstage .fig.prev{transform:translateX(calc(-50% - 40vw))}
 #ldstage .fig.next{transform:translateX(calc(-50% + 40vw))}
 #ldstage .fig.gone{opacity:0}
@@ -21187,7 +21274,7 @@ __WD_SC_BEG__>// WD_SNAP: save and restore the whole duel state, in place, so ro
 const ATOM=o=>typeof o==='function'||(typeof Node!=='undefined'&&o instanceof Node)||(typeof CanvasRenderingContext2D!=='undefined'&&o instanceof CanvasRenderingContext2D)||
   (typeof AudioNode!=='undefined'&&o instanceof AudioNode)||(typeof AudioContext!=='undefined'&&o instanceof AudioContext)||o===window||(typeof Promise!=='undefined'&&o instanceof Promise)||
   (typeof ImageBitmap!=='undefined'&&o instanceof ImageBitmap)||(typeof HTMLCanvasElement!=='undefined'&&o instanceof HTMLCanvasElement)||(o&&o.__wdAtom);
-let NAMES=[],GET=null,SET=null,DN=[],DGET=null,DSET=null,HI=[],SKIP=new Set();
+const MARK=Symbol('copy'),FROZEN=new Map();let GEN=0;let NAMES=[],GET=null,SET=null,DN=[],DGET=null,DSET=null,HI=[],SKIP=new Set();
 const getter=N=>new Function('return ['+N.map(n=>'(typeof '+n+"==='undefined'?undefined:"+n+')').join(',')+']');
 const fixed=n=>{try{(new Function(n+'='+n))();return false}catch(e){return e instanceof TypeError}};          // a const: can never be written, only throws
 const setter=N=>new Function('__v',N.map((n,i)=>fixed(n)?'':'try{'+n+'=__v['+i+']}catch(e){}').join(';'));
@@ -21199,16 +21286,20 @@ function setRoots(names,dyn,nohash){
 }
 // take: returns {r:[root values in clone space], L:[[orig,clone],...]}
 function take(){
-  const memo=new Map(),L=[];
+  const L=[];GEN++;
+  // each object remembers its own copy of this round. The mark also names its owner: a mark that came along with Object.assign counts for nothing
+  const memo=(v,c)=>{const m=v[MARK];if(m!==undefined&&m.o===v){m.g=GEN;m.c=c}else if(Object.isExtensible(v))Object.defineProperty(v,MARK,{value:{o:v,g:GEN,c},enumerable:false,writable:true,configurable:true});else FROZEN.set(v,{o:v,g:GEN,c});L.push(v,c)};
   const cl=v=>{
     if(v===null||typeof v!=='object')return v;
-    if(ATOM(v)||SKIP.has(v))return v;
-    let c=memo.get(v);if(c!==undefined)return c;
-    if(Array.isArray(v)){c=new Array(v.length);memo.set(v,c);L.push(v,c);for(let i=0;i<v.length;i++)c[i]=cl(v[i]);return c}
-    if(v instanceof Map){c=new Map();memo.set(v,c);L.push(v,c);for(const [k,x] of v)c.set(cl(k),cl(x));return c}
-    if(v instanceof Set){c=new Set();memo.set(v,c);L.push(v,c);for(const x of v)c.add(cl(x));return c}
-    if(ArrayBuffer.isView(v)){c=v.slice();memo.set(v,c);L.push(v,c);return c}
-    c={};memo.set(v,c);L.push(v,c);for(const k in v){if(Object.prototype.hasOwnProperty.call(v,k))c[k]=cl(v[k])}return c};
+    let m=v[MARK];if(m===undefined&&FROZEN.size)m=FROZEN.get(v);if(m!==undefined&&m.o===v&&m.g===GEN)return m.c;
+    const pr=Object.getPrototypeOf(v);let c;
+    if(pr!==Object.prototype&&pr!==Array.prototype&&(ATOM(v)||SKIP.has(v)))return v;
+    if(Array.isArray(v)){const n=v.length;c=new Array(n);memo(v,c);for(let i=0;i<n;i++){const x=v[i];c[i]=x===null||typeof x!=='object'?x:cl(x)}return c}
+    if(v.__wdAtom||SKIP.has(v))return v;
+    if(v instanceof Map){c=new Map();memo(v,c);for(const [k,x] of v)c.set(cl(k),cl(x));return c}
+    if(v instanceof Set){c=new Set();memo(v,c);for(const x of v)c.add(cl(x));return c}
+    if(ArrayBuffer.isView(v)){c=v.slice();memo(v,c);return c}
+    c={};memo(v,c);const K=Object.keys(v);for(let i=0;i<K.length;i++){const k=K[i],x=v[k];c[k]=x===null||typeof x!=='object'?x:cl(x)}return c};
   const vals=DGET(),r=vals.map(cl);
   return{r,L}
 }
@@ -21311,7 +21402,7 @@ __WD_SC_BEG__>// WD_NET: online duels with rollback netcode (GGPO style).
 // Needs: WD_SNAP (state save/restore), the recorder hook FE_REC.net, the film hooks (liveConsume / liveRewind), a transport.
 (function(){
 'use strict';
-const VER='wdnet-21-stress';          /* the hub page meets only itself */
+const VER='wdnet-26-stress';          /* the hub page meets only itself */
 const CFG={D:2,MAXRB:14,HASHN:60,SENDN:16,PINGMS:500,LOSTMS:6000};
 try{const q=/[?&]delay=(\d)/.exec(location.search);if(q){CFG.D=+q[1];CFG.fixedD=true}}catch(e){}
 // ---- the state the duel lives in (see WD_SNAP). Candidate roots are every top-level name of the duel's own files;
@@ -21329,8 +21420,8 @@ const rng=function(){let s=NETRNG.s|0;s=s+0x6D2B79F5|0;NETRNG.s=s;let t=Math.imu
 setInterval(()=>{if(window.WD_VIEWFLIP&&!(window.WD_NET&&WD_NET.on&&WD_NET.side===1))window.WD_VIEWFLIP=false;try{if(!(window.WD_NET&&WD_NET.on)&&typeof FLK!=='undefined'&&FLK.__tt0!=null&&FLK.tt!==FLK.__tt0)FLK.tt=FLK.__tt0}catch(e){}},500);          // M28: the mirror is only ever on during an online duel as the guest
 // ---- inputs: held keys as bits, plus the arrow tokens typed this tick
 const BIT={KeyA:1,KeyD:2,KeyW:4,Space:4,KeyQ:8,KeyE:16,ShiftLeft:16,ShiftRight:16};
-const MIR={L:'R',R:'L',LU:'RU',RU:'LU',DL:'DR',DR:'DL',U:'U',D:'D',l:'r',r:'l','l.':'r.','r.':'l.'};
-const EMPTY={b:0,k:[]};
+const MIR={L:'R',R:'L',LU:'RU',RU:'LU',DL:'DR',DR:'DL',U:'U',D:'D',l:'r',r:'l','l.':'r.','r.':'l.','L+':'R+','R+':'L+','L-':'R-','R-':'L-'};
+const EMPTY={b:0,k:[]},SAVEK=3;          // the duel is saved every third tick (60 is a multiple: the checksums need those); a rewind plays at most two ticks more
 const same=(a,b)=>a.b===b.b&&a.k.length===b.k.length&&a.k.every((c,i)=>c===b.k[i]);
 function sampleLocal(){let b=0;for(const c in BIT)if(keys[c])b|=BIT[c];if(N.side===1&&window.WD_VIEWFLIP){const l=b&1,r=b&2;b=(b&~3)|(l?2:0)|(r?1:0)}
   keysSeen();
@@ -21356,19 +21447,22 @@ function simTick(u){
   const K={};if(A.b&1)K.KeyA=true;if(A.b&2)K.KeyD=true;if(A.b&4)K.KeyW=true;if(A.b&8)K.KeyQ=true;if(A.b&16)K.KeyE=true;
   for(const [w,bb] of [[pl,A.b],[en,B.b]]){const j=!!(bb&4);if(j&&!w.netJB)w.netJT=T;w.netJB=j}          // jump presses (wall tech reads them)
   const k0=keys,p0=paused,g0=grp;keys=K;grp=A.k.slice();P2={b:B.b,k:B.k.slice()};paused=0;
-  const t0=performance.now();
+  const t0=performance.now();N.spexN=window.SPEX?SPEX.length:0;
   try{INNER();if(window.WD_SPELLSTEP){const R0=Math.random;if(window.STUDIO_RNG_)Math.random=window.STUDIO_RNG_;try{WD_SPELLSTEP()}finally{Math.random=R0}}}finally{keys=k0;grp=g0;paused=p0;P2=null}          /* M36: the spells' own work steps with the tick */
+  if(window.SPEX){const S=window.SPEX,B=N.blasts||(N.blasts=[]);for(let i=N.spexN||0;i<S.length;i++){const e=S[i];let o=null;for(const b of B)if(b.old&&Math.abs(b.u-u)<=8&&Math.abs(b.x-e.x)<70&&(!o||Math.abs(b.u-u)<Math.abs(o.u-u)))o=b;
+      if(o){o.old=false;o.u=u;o.x=e.x;S.splice(i--,1)}else B.push({u,x:e.x,old:false})}
+    while(B.length&&B[0].u<u-60)B.shift()}
   N.st.simMs+=performance.now()-t0;N.st.ticks++}
 // the guess for the other player at tick u: what they last held, no new arrows
 N.predB=function(u){for(let v=Math.min(u,N.remMax);v>=0;v--){const r=N.rem.get(v);if(r)return r.b}return 0};
 N.remMax=-1;
 function save(){const q=performance.now();const s=WD_SNAP.take();s.pid=FE_REC.net.get()[1];N.st.saveMs=(N.st.saveMs||0)+performance.now()-q;N.st.saves=(N.st.saves||0)+1;return s}
-function load(s,u){WD_SNAP.restore(s);FE_REC.net.set(N.base+u,s.pid)}
+function load(s,u){for(const b of N.blasts||[])if(b.u>=u)b.old=true;WD_SNAP.restore(s);FE_REC.net.set(N.base+u,s.pid)}
 // ---- the tick the film asks for (replaces the recorder's liveTick while online)
 function netTick(){
   // 1. a press that arrived late and differs from the guess: rewind and replay
   if(N.rbFrom!==null&&N.rbFrom<N.n){let r=Math.max(N.rbFrom,N.n-CFG.MAXRB-2);N.rbFrom=null;while(r>0&&!N.snaps.has(r)&&r>N.n-CFG.MAXRB-5)r--;const s=N.snaps.get(r);          // the nearest saved tick at or before it
-    if(s){if(N.koT!==null&&r<=N.koT)N.koT=null;const q0=performance.now();load(s,r);for(let u=r;u<N.n;u++){simTick(u);if((u+1)%2===0||u+1===N.n)N.snaps.set(u+1,save());else N.snaps.delete(u+1)}          // replaying: every second tick is saved (half the cost, one extra tick to replay later)
+    if(s){if(N.koT!==null&&r<=N.koT)N.koT=null;const q0=performance.now();load(s,r);for(let u=r;u<N.n;u++){simTick(u);if((u+1)%SAVEK===0)N.snaps.set(u+1,save());else N.snaps.delete(u+1)}
       const d=N.n-r,ms=performance.now()-q0;N.st.rb++;N.st.rbMax=Math.max(N.st.rbMax,d);N.st.rbT+=ms;N.st.rbWorst=Math.max(N.st.rbWorst||0,ms);N.redo=N.base+r}
     else log('no snapshot for',r)}
   N.rbFrom=null;
@@ -21376,7 +21470,7 @@ function netTick(){
   paused=0;
   N.loc.set(N.n+CFG.D,sampleLocal());
   // 3. the tick itself
-  simTick(N.n);N.n++;N.snaps.set(N.n,save());
+  simTick(N.n);N.n++;if(N.n%SAVEK===0)N.snaps.set(N.n,save());
   if(!(pl.hp<=0||en.hp<=0))N.koT=null;else if(N.koT===null)N.koT=N.n-1;
   // 4. tidy up, checksums, send
   for(const k of N.snaps.keys())if(k<N.n-CFG.MAXRB-5)N.snaps.delete(k);
@@ -21464,7 +21558,7 @@ N.ctl=function(m){
 N.begin=function(t,side,o){if(!CFG.fixedD&&o.d)CFG.D=Math.max(0,Math.min(4,o.d|0));
   Object.assign(N,{on:true,phase:'intro',side,t,n:0,loc:new Map(),rem:new Map(),pred:new Map(),snaps:new Map(),conf:new Map(),peerHash:new Map(),
     remLast:-1,remMax:-1,remTick:-1,rbFrom:null,redo:null,acked:-1,pendState:null,fixing:false,syncT:0,seed:o.seed|0,mid:o.seed|0,kits:o.kits||[null,null],lastRx:0,skipAt:0,advS:0,advP:0,startAt:0,remTickAt:0,koT:null,
-    st:{rb:0,rbT:0,rbMax:0,stall:0,rtt:N.st.rtt||0,desync:0,fixes:0,simMs:0,ticks:0}});
+    blasts:[],st:{rb:0,rbT:0,rbMax:0,stall:0,rtt:N.st.rtt||0,desync:0,fixes:0,simMs:0,ticks:0}});
   t.onmsg=m=>{if(m.y==='in'||m.y==='ping'||m.y==='pong'||m.y==='hash'||m.y==='need'||m.y==='fix')onMsg(m);else{N.lastRx=performance.now();if(!N.ctl(m)&&N.onCtl)N.onCtl(m)}};
   window.LOCAL={on:true,active:false,score:[0,0],who:()=>null,names:()=>o.names||null};
   if(typeof STUDIO_RP!=='undefined'||window.STUDIO_RP){try{STUDIO_RP.rec=null;STUDIO_RP.play=null}catch(e){}}};
@@ -21623,7 +21717,7 @@ function startHost(){lastStart=Date.now();const seed=(Math.random()*4294967295)>
 let PR=null;
 function probe(done0){const T0=T,done=()=>{if(T===T0&&state==='ready')done0()};PR=[];let k=0;const iv=setInterval(()=>{if(T!==T0){clearInterval(iv);return}T.send({y:'pp',s:performance.now()});if(++k>=12){clearInterval(iv);
     setTimeout(()=>{if(T!==T0||!PR)return;const a=PR.slice().sort((x,y)=>x-y);PR=null;const p90=a.length?a[Math.min(a.length-1,Math.floor(a.length*.9))]:60;
-      N.rtt0=a.length?a[Math.floor(a.length/2)]:0;N.delay=N.cfg.fixedD?N.cfg.D:Math.max(2,Math.min(4,Math.round(p90/2/16.7)+1));
+      N.rtt0=a.length?a[Math.floor(a.length/2)]:0;N.delay=N.cfg.fixedD?N.cfg.D:p90<=120?1:p90<=200?2:3;
       routeCheck();setTimeout(()=>{if(T!==T0||state!=='ready')return;status('Connected to <b>'+esc(peerInfo.name)+'</b> · '+Math.round(N.rtt0)+' ms'+(N.route?' · '+N.route:'')+'. Starting…');setTimeout(done,500)},150)},350)}},50)}
 // direct between the routers, or through the relay? (shown in the lobby and the small text in the duel)
 function routeCheck(){const c=inp||ctl;const pc=c&&c.peerConnection;if(!pc||!pc.getStats)return;
@@ -23374,14 +23468,7 @@ canvas,img,video,#legacy .bg,#wdset .bg,#wdsb .bg,#hub .a u,.pad .sk,.pad svg:no
 body #hub .a .g canvas{filter:saturate(var(--wd-colour))!important}
 #labcv{filter:saturate(calc(1.225*var(--wd-colour)))!important}
 #ldstage .fig.side{filter:saturate(calc(.5*var(--wd-colour))) brightness(.5) blur(.8px)}`;
-document.head.appendChild(st);
-const flat=document.createElement('style');document.head.appendChild(flat);let now=COLOUR,had=0;
-const strong=(r,g,b,s)=>[.213+.787*s,.715-.715*s,.072-.072*s,.213-.213*s,.715+.285*s,.072-.072*s,.213-.213*s,.715-.715*s,.072+.928*s].reduce((o,k,i)=>{o[i/3|0]+=k*[r,g,b][i%3];return o},[0,0,0]).map(v=>Math.max(0,Math.min(255,Math.round(v))));
-const more=(css,s,n)=>css.replace(/rgba?\(([^)]+)\)|#[0-9a-f]{6}\b|#[0-9a-f]{3}\b/gi,(m,p)=>{let c,a='';if(p){const q=p.split(/[ ,\/]+/).filter(Boolean).map(Number);c=q.slice(0,3);if(q.length>3)a=','+q[3]}else{const h=m.length===4?m.slice(1).replace(/./g,'$&$&'):m.slice(1);c=[0,2,4].map(i=>parseInt(h.slice(i,i+2),16))}for(let i=0;i<n;i++)c=strong(...c,s);return(a?'rgba(':'rgb(')+c+a+')'});
-function padColours(){const out=[];for(const sh of document.styleSheets){if(sh.ownerNode===flat)continue;let R;try{R=sh.cssRules}catch(e){continue}for(const r of R)if(r.selectorText&&/\.sp2 \.sk/.test(r.selectorText))out.push(r.selectorText+'{'+more(r.style.cssText,now,/svg|path|circle/.test(r.selectorText)?2:1)+'}')}
-  had=out.length;flat.textContent=had?out.join('\n')+'\n#zzw .pad.sp2 .sk,#zzw .pad.sp2 .sk svg{filter:none}':''}
-padColours();if(!had)addEventListener('load',padColours);
-window.WD_COLOUR=v=>{document.documentElement.style.setProperty('--wd-colour',v);now=v;padColours()}})();
+document.head.appendChild(st);window.WD_COLOUR=v=>document.documentElement.style.setProperty('--wd-colour',v)})();
 //# sourceURL=js/core/colour.js
 __WD_SC_END__>
 __WD_SC_BEG__>
@@ -30108,15 +30195,15 @@ WD_SCHED.iv('ko-goes-on',{owner:'ui',scenes:['fight']},()=>{try{if(paused&&docum
  new MutationObserver(fit).observe(n,{childList:true});new MutationObserver(fit).observe(L,{attributes:true,attributeFilter:['class']});addEventListener('resize',()=>setTimeout(fit,30))}
 })();
 // STRESS TEST (31 Dec 2026), phone and computer. Only on the test page: both wizards cast for free, 20 and more spells a second, the old drawing against the lighter one in turns,
-// what one picture costs, and how fast the device itself still is (heat). Stops by itself when the device slows down badly. Nothing is saved.
+// On a phone it is the HEAT TEST since 31 Dec: a normal duel for eight minutes, old drawing, lighter, lighter, old (#stress gives the old test). what one picture costs, and how fast the device itself still is (heat). Stops by itself when the device slows down badly. Nothing is saved.
 (function(){'use strict';
 const css=document.createElement('style');css.textContent=`#spd{position:fixed;inset:0;z-index:2147483640;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:min(18px,3.4vh);background:#0b0e12;color:#ece9e2;font:400 min(17px,4.4vh)/1.45 "Avenir Next",Avenir,Arial,sans-serif;text-align:center}
 #spd b{font-weight:500;padding:12px 34px;background:#f4efdf;color:#141924;border-radius:3px;cursor:pointer;letter-spacing:.06em}
 #spd table{border-collapse:collapse;font-size:min(16px,3.9vh);line-height:1.5}#spd td,#spd th{padding:0 14px;text-align:right;font-weight:400}#spd th{opacity:.6}#spd td:first-child,#spd th:first-child{text-align:left}#spd i{font-style:normal;opacity:.65}
 #spm{position:fixed;left:50%;top:21%;transform:translateX(-50%);z-index:2147483630;color:#f4efdf;font:500 15px/1.5 "Avenir Next",Avenir,Arial,sans-serif;letter-spacing:.04em;white-space:pre;text-align:center;text-shadow:0 1px 3px #000;font-variant-numeric:tabular-nums}#spm u{pointer-events:auto;text-decoration:none;display:inline-block;padding:8px 22px;border:1px solid #f4efdf99;border-radius:3px;margin-top:6px}`;document.head.appendChild(css);
 let HASH=location.hash;try{HASH+=parent.location.hash}catch(e){}
-const PH=matchMedia('(pointer:coarse)').matches,q=/#quick/.test(HASH)?.2:1,W=ms=>new Promise(r=>setTimeout(r,ms)),raf=WD_LORES.rAF0,N0=()=>performance.now(),mid=a=>a.slice().sort((x,y)=>x-y)[a.length>>1]||0,FX=STUDIO_FX,L=WD_LITE;
-const el=document.createElement('div');el.id='spd';el.innerHTML='<div>'+(PH?'Start with a cool phone, off the charger, Low Power Mode off.<br>It takes about a minute and a half and stops by itself if the phone gets too slow.':'It takes about two minutes. Keep this window in front and leave it alone.')+'<br><i>20 spells a second and more. Fast flashes.</i></div><b>Start</b>';document.body.appendChild(el);
+const PH=matchMedia('(pointer:coarse)').matches,HT=PH&&!/#stress/.test(HASH),q=/#quick/.test(HASH)?.2:1,W=ms=>new Promise(r=>setTimeout(r,ms)),raf=WD_LORES.rAF0,N0=()=>performance.now(),mid=a=>a.slice().sort((x,y)=>x-y)[a.length>>1]||0,FX=STUDIO_FX,L=WD_LITE;
+const el=document.createElement('div');el.id='spd';el.innerHTML='<div>'+(HT?'Start with a cool phone, off the charger, Low Power Mode off.<br>Two wizards duel by themselves for about nine minutes.<br>Press Start, lay the phone on a table and leave it there.':PH?'Start with a cool phone, off the charger, Low Power Mode off.<br>It takes about a minute and a half and stops by itself if the phone gets too slow.':'It takes about two minutes. Keep this window in front and leave it alone.')+(HT?'':'<br><i>20 spells a second and more. Fast flashes.</i>')+'</div><b>Start</b>';document.body.appendChild(el);
 for(const n of['pointerdown','pointerup','mousedown','mouseup','touchstart','touchend'])el.addEventListener(n,e=>e.stopPropagation());
 const C=window.WD_WAR={on:false,run:false,stop:'',i:0,cast:0,out:0,no:0,rate:0,due:0};let away=false,awayN=0;
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&C.run){away=true;awayN++}});
@@ -30145,11 +30232,12 @@ const heat=[];async function gauge(){const a=[],b=[];for(let j=0;j<5;j++){await 
     t=N0();g1.globalCompositeOperation='lighter';for(let i=0;i<120;i++)g1.drawImage(G0,(i*37)%400,(i*53)%120,240,240);ox.drawImage(G1,0,0,1,1,0,0,1,1);ox.getImageData(0,0,1,1);b.push(N0()-t)}heat.push([mid(a),mid(b)])}
 const slowed=i=>{const h=heat[i==null?heat.length-1:i],o=heat[0];return Math.max(h[0]/o[0],h[1]/o[1])};
 // ---- one stretch of pictures. The first half second is not counted
-function run(name,ms,rate,mode){return new Promise(res=>{const lite=mode>0;L.on=lite;window.WD_BATCH=mode===2;          // 2 = the lighter duel with the spells handed to the graphics chip in one go (the core loop project's repaired batch)
-  const a=[],z=Z.slice(),e0=errN(),T0=performance.now();let l=0,left=ms*q,wait=500,seen=0,sc=0,live=0,n0=null,bad=0,c0=0;C.out=C.cast=0;C.due=0;lv=0;C.rate=rate;C.on=!!rate;C.run=true;away=false;
+function run(name,ms,rate,mode){return new Promise(res=>{const lite=mode>0;L.on=lite;window.WD_BATCH=HT?(lite?undefined:false):mode===2;          // 2 = the lighter duel with the spells handed to the graphics chip in one go (the core loop project's repaired batch)
+  const a=[],z=Z.slice(),e0=errN(),T0=performance.now();let l=0,left=ms*q,wait=500,seen=0,sc=0,live=0,n0=null,bad=0,c0=0;C.out=C.cast=0;C.due=0;lv=0;C.rate=rate;if(HT)C.i=0;C.on=!!rate;          // the heat test: the same spells in the same order in every stretch, one a second
+ C.run=true;away=false;
   const f=()=>raf(()=>{const n=N0();if(paused)paused=0;if(document.hidden||away){away=document.hidden;l=0;lv=0;f();return}
     if(l){const d=n-l;if(wait>0){wait-=d;if(wait<=0){z[0]=Z[0];z[1]=Z[1];c0=rate?C.out:C.cast}}else{a.push(d);left-=d;live+=d;bad=d>66?bad+d:Math.max(0,bad-d*2);if(PH&&bad>2500)C.stop=C.stop||'it got too slow';
-      if(live-seen>500){say(name+'\n'+Math.round(1000*Math.min(a.length,30)/a.slice(-30).reduce((x,y)=>x+y,0))+' pictures a second');seen=live}}}
+      if(live-seen>500){say((HT?'Heat test, '+Math.max(1,Math.ceil((16-(C.res||[]).length)*32/60))+' min left':name)+'\n'+Math.round(1000*Math.min(a.length,30)/a.slice(-30).reduce((x,y)=>x+y,0))+' pictures a second');seen=live}}}
     l=n;if(left>0&&!C.stop){f();return}
     C.on=false;const t=a.reduce((x,y)=>x+y,0)||1,s=a.slice().sort((x,y)=>x-y),k=a.length||1,h=k>>1,fp=b=>Math.round(1000*b.length/(b.reduce((x,y)=>x+y,0)||1));
     res({name,lite,mode,rate,n:k,t,cast:+(((rate?C.out:C.cast)-c0)/t*1000).toFixed(1),fps:Math.round(1000*k/t),first:fp(a.slice(0,h)),last:fp(a.slice(h)),usual:Math.round(s[k>>1]||0),slow:Math.round(s[k*.95|0]||0),worst:Math.round(s[k-1]||0),rules:+((Z[0]-z[0])/k).toFixed(1),paint:+((Z[1]-z[1])/k).toFixed(1),err:errN()-e0})});f()})}
@@ -30159,9 +30247,11 @@ async function price(){paused='dev';await W(120);const cost={},keep={...L},round
     L.on=o.on;L.keep=false;window.WD_BATCH=!!o.batch;window.WD_BATCHMIN=0;for(const p of PART)L[p]=o.only?p===o.only:true;window.WD_SK=o.skip||'';const act=FX.active;await new Promise(r=>raf(r));if(document.hidden)break;
     const draw=()=>{FX.active=o.dark?false:act;FX.pz='';if(o.keep)KEPT();rpDraw();FX.active=act};draw();fin();const t=N0();for(let j=0;j<4;j++)draw(),fin();(cost[n]=cost[n]||[]).push((N0()-t)/4)}
   Object.assign(L,keep);window.WD_SK='';window.WD_BATCH=false;window.WD_BATCHMIN=undefined;paused=0;const out={};for(const n in cost)out[n]=+mid(cost[n]).toFixed(1);return out}
+const MARK=[];async function mark(){const o={};for(const m of MARK.length&1?[1,0]:[0,1]){L.on=!!m;window.WD_BATCH=m?undefined:false;let t=0,n=0;for(let i=0;i<(q<1?14:40)&&!C.stop;i++){await new Promise(r=>raf(r));if(i<8)continue;const z=Z[1],a=N0();fin();t+=N0()-a+(Z[1]-z);n++}o[m?'lighter':'old']=n?t/n:0}
+  MARK.push([o.old,o.lighter]);await gauge()}
 let kn=0;const KEPT=()=>{L.keep=true;window.WD_KEEPNOW=1;kn++};
 async function go(){
-  // the screen stays awake: nobody touches it for over a minute, and a phone locks itself after 30 seconds
+  // the screen stays awake: nobody touches it for minutes, and a phone locks itself after 30 seconds
   const ND=[document],held=[];try{if(parent!==window&&parent.document)ND.push(parent.document)}catch(e){}const awake=()=>held.some(l=>l&&!l.released),wake=()=>Promise.all(ND.map(async(d,i)=>{if(d.hidden||(held[i]&&!held[i].released))return;try{held[i]=await d.defaultView.navigator.wakeLock.request('screen')}catch(e){}}));
   await wake();for(const d of ND)d.addEventListener('visibilitychange',()=>{if(!d.hidden&&!window.WD_WARTEXT)wake()});C.awake=awake();
   if(PH&&!C.awake)await new Promise(r=>{el.innerHTML='<div>This phone won’t let the page keep the screen on.<br>Set Settings, Display & Brightness, Auto-Lock to Never first, and back afterwards.</div><b>Go on</b>';el.querySelector('b').onclick=e=>{e.stopPropagation();wake().then(r)}});
@@ -30169,24 +30259,27 @@ async function go(){
   try{SND.init()}catch(e){}el.innerHTML='<div>Loading</div>';if(window.WD_OPENING)WD_OPENING.skip();
   while(!(window.SCENE&&SCENE.ready&&window.STUDIO&&STUDIO.cast&&!window.WD_OPENING))await W(100);
   // an empty screen first: a phone in Low Power Mode only shows 30
-  {const a=[];let l=0;await new Promise(r=>{const f=()=>raf(()=>{const n=N0();if(l)a.push(n-l);l=n;a.length<45?f():r()});f()});C.hz=Math.round(1000/mid(a))}
+  for(let again=0;again<3;again++){const a=[];let l=0;await new Promise(r=>{const f=()=>raf(()=>{const n=N0();if(l)a.push(n-l);l=n;a.length<45?f():r()});f()});C.hz=Math.round(1000/mid(a));if(!HT||q<1||C.hz>=40)break;
+    await new Promise(r=>{el.innerHTML='<div>The screen only shows '+C.hz+' pictures a second.<br>Low Power Mode is probably on. Turn it off, then go on.</div><b>Go on</b>';el.querySelector('b').onclick=e=>{e.stopPropagation();el.innerHTML='<div>Loading</div>';W(600).then(r)}})}
   try{WD_HUB.close()}catch(e){}hook();LIST=WLIST.filter(k=>S[k]&&!S[k].vault&&k!=='flick'&&k!=='maxima');
   const top=WD_CASTNOW().filter(c=>/Kestrel|Sorrel/.test(c.name)).sort((a,b)=>/Sorrel/.test(a.name)?1:-1),D=c=>DF[STUDIO_ID[c.ai]!=null?STUDIO_ID[c.ai]:DF.findIndex(d=>d.n===c.name)];
   FIGHT.start(top[1],{onLeave(){}});WD_ROUTER.go('fight');while(state!=='play')await W(50);window.WD_PLBOT=D(top[0]);pl.prof=D(top[0]);pl.ai=true;el.style.display='none';document.body.appendChild(mon);await W(700);
-  const R=C.res=[],PR=C.price=[],T0=N0(),plan=PH?[['normal duel',7,0,1],['price'],['20 a second',4,20,0],['20 a second',4,20,1],['20 a second',4,20,2],['20 a second',4,20,2],['20 a second',4,20,1],['20 a second',4,20,0],['40 a second',4,40,1],['40 a second',4,40,2],['40 a second',4,40,2],['40 a second',4,40,1],['price'],['normal duel',8,0,1]]
+  const R=C.res=[],PR=C.price=[],T0=N0(),plan=HT?[0,1,1,0].flatMap(m=>[0,1,2,3].map(()=>['normal duel',28,1,m])):PH?[['normal duel',7,0,1],['price'],['20 a second',4,20,0],['20 a second',4,20,1],['20 a second',4,20,2],['20 a second',4,20,2],['20 a second',4,20,1],['20 a second',4,20,0],['40 a second',4,40,1],['40 a second',4,40,2],['40 a second',4,40,2],['40 a second',4,40,1],['price'],['normal duel',8,0,1]]
     :[['normal duel',8,0,1],['price'],['20 a second',7,20,0],['20 a second',6,20,1],['20 a second',6,20,2],['20 a second',6,20,2],['20 a second',6,20,1],['20 a second',7,20,0],['40 a second',5,40,1],['40 a second',5,40,2],['40 a second',5,40,2],['40 a second',5,40,1],['60 a second',8,60,1],['60 a second',8,60,2],['100 a second',10,100,1],['price'],['normal duel',10,0,1]];
   C.run=true;await gauge();
   for(const[n,s,r,l]of plan){if(C.stop)break;if(n==='price'){say('What one picture costs');C.on=false;PR.push(await price());continue}
-    R.push(await run(n,s*1000,r,l));await gauge();if(PH&&slowed()>1.7&&heat.length>2&&slowed(heat.length-2)>1.7)C.stop=C.stop||'the phone turned itself down, it is too warm'}
+    R.push(await run(n,s*1000,r,l));if(HT)await mark();else await gauge();if(PH&&slowed()>1.7&&heat.length>2&&slowed(heat.length-2)>1.7)C.stop=C.stop||'the phone turned itself down, it is too warm'}
   const secs=Math.round((N0()-T0)/1000);C.run=false;C.on=false;paused=1;mon.remove();for(const l of held)try{l&&l.release()}catch(e){}
   const sum=(n,l)=>{const a=R.filter(r=>r.name===n&&r.mode===l);if(!a.length)return null;return{fps:Math.round(1000*a.reduce((x,r)=>x+r.n,0)/a.reduce((x,r)=>x+r.t,0)),worst:Math.max(...a.map(r=>r.worst))}};
   const U=navigator.userAgent.match(/(Version|Chrome|Firefox|FxiOS|CriOS)\/[\d.]+/g)||[],H=['test','drawing','spells/s','fps','first','last','usual','slow','worst','rules','paint','errors'],row=r=>[r.name,['old','lighter','+one go'][r.mode],r.cast,r.fps,r.first,r.last,r.usual,r.slow,r.worst,r.rules,r.paint,r.err],now=Math.round(100/slowed());
-  const text=['WDSTRESS '+(PH?'phone ':'computer ')+U.join(' ')+' · '+innerWidth+'x'+innerHeight+'@'+devicePixelRatio+' · duel '+cv.width+'x'+cv.height+' · screen '+(C.awake?'kept on':'NOT kept on')+' · empty screen '+C.hz+' · '+secs+' s'+(C.stop?' · STOPPED: '+C.stop:'')+(awayN?' · LEFT THE PAGE '+awayN:''),
+  const text=[(HT?'WDHEAT ':'WDSTRESS ')+(PH?'phone ':'computer ')+U.join(' ')+' · '+innerWidth+'x'+innerHeight+'@'+devicePixelRatio+' · duel '+cv.width+'x'+cv.height+' · screen '+(C.awake?'kept on':'NOT kept on')+' · empty screen '+C.hz+' · '+secs+' s'+(C.stop?' · STOPPED: '+C.stop:'')+(awayN?' · LEFT THE PAGE '+awayN:''),
     [H,...R.map(row)].map(r=>r.map((v,i)=>i>1?String(v).padStart(8):String(v).padEnd(13)).join('')).join('\n'),...PR.map((p,i)=>'price '+(i?'busy':'quiet')+', ms: '+Object.entries(p).map(([k,v])=>k+' '+v).join(' · ')),
-    'own speed, ms (sums/pictures): '+heat.map(h=>h.map(v=>v.toFixed(1)).join('/')).join('  '),...(C.msg?['error: '+C.msg]:[]),...Log.entries.filter(e=>e.level==='error'||e.level==='fail').slice(0,4).map(e=>e.sub+' '+e.msg+' x'+e.n)].join('\n');
+    ...(HT?['one picture with the graphics finished, ms (old/lighter): '+MARK.map(m=>m.map(v=>v.toFixed(1)).join('/')).join('  ')]:[]),'own speed, ms (sums/pictures): '+heat.map(h=>h.map(v=>v.toFixed(1)).join('/')).join('  '),...(C.msg?['error: '+C.msg]:[]),...Log.entries.filter(e=>e.level==='error'||e.level==='fail').slice(0,4).map(e=>e.sub+' '+e.msg+' x'+e.n)].join('\n');
   window.WD_WARTEXT=text;const names=[...new Set(R.map(r=>r.name))].filter(n=>n!=='normal duel'),cell=o=>o?o.fps:'',nd=R.filter(r=>r.name==='normal duel');
-  el.style.display='flex';el.innerHTML='<div>'+(C.hz<40?'This screen only shows '+C.hz+' pictures a second, even when empty. On a phone, turn Low Power Mode off and run it again.<br>':'')+(C.stop?'Stopped early: '+C.stop+'.':'')+'</div><table><tr><th>pictures a second</th><th>old drawing</th><th>lighter drawing</th><th>spells in one go</th></tr>'+
-    (nd[0]?`<tr><td>normal duel, at the start</td><td></td><td>${nd[0].fps}</td></tr>`:'')+names.map(n=>`<tr><td>${n.replace('a second','spells a second')}</td><td>${cell(sum(n,0))}</td><td>${cell(sum(n,1))}</td><td>${cell(sum(n,2))}</td></tr>`).join('')+(nd[1]?`<tr><td>normal duel, after all that</td><td></td><td>${nd[1].fps}</td></tr>`:'')+
+  const av=a=>a.reduce((x,y)=>x+y,0)/(a.length||1),sp=m=>{const v=[];R.forEach((r,i)=>{if(r.mode===m&&heat[i+1])v.push(100/slowed(i+1))});return v.length?Math.round(av(v))+'%':''};
+  const heatRows=()=>`<tr><td>pictures a second</td>${[0,1].map(m=>`<td>${cell(sum('normal duel',m))}</td>`).join('')}</tr><tr><td>work in one picture, ms</td>${[0,1].map(m=>`<td>${av(MARK.map(q=>q[m])).toFixed(1)}</td>`).join('')}</tr><tr><td>the phone’s own speed meanwhile</td><td>${sp(0)}</td><td>${sp(1)}</td></tr>`;
+  el.style.display='flex';el.innerHTML='<div>'+(C.hz<40?'This screen only shows '+C.hz+' pictures a second, even when empty. On a phone, turn Low Power Mode off and run it again.<br>':'')+(C.stop?'Stopped early: '+C.stop+'.':'')+'</div><table>'+(HT?'<tr><th></th><th>old drawing</th><th>lighter drawing</th></tr>':'<tr><th>pictures a second</th><th>old drawing</th><th>lighter drawing</th><th>spells in one go</th></tr>')+
+    (HT?heatRows():(nd[0]?`<tr><td>normal duel, at the start</td><td></td><td>${nd[0].fps}</td></tr>`:'')+names.map(n=>`<tr><td>${n.replace('a second','spells a second')}</td><td>${cell(sum(n,0))}</td><td>${cell(sum(n,1))}</td><td>${cell(sum(n,2))}</td></tr>`).join('')+(nd[1]?`<tr><td>normal duel, after all that</td><td></td><td>${nd[1].fps}</td></tr>`:''))+
     `</table><div>${now>=93?'The '+(PH?'phone':'computer')+' kept its own speed to the end.':'At the end the '+(PH?'phone':'computer')+' itself ran at '+now+'% of its speed.'}</div><b>Copy the result</b>`;
   el.querySelector('b').onclick=e=>{e.stopPropagation();const b=e.target,old=()=>{const p=document.createElement('textarea');p.value=text;p.style.cssText='position:fixed;left:0;top:0;opacity:.01;font-size:16px';el.appendChild(p);p.focus();p.setSelectionRange(0,1e6);const r=document.execCommand('copy');p.remove();return r};
     (navigator.clipboard?navigator.clipboard.writeText(text):Promise.reject()).then(()=>b.textContent='Copied, paste it in our chat',()=>{b.textContent=old()?'Copied, paste it in our chat':'Send a screenshot of this instead'})}}
