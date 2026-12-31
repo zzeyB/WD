@@ -18282,7 +18282,7 @@ FX.overlay=true;FX.copying=null;FX.clear=false;          // Zzey: overlay mode o
 function emptyG(c){try{return!!(c.context&&c.context.instructions&&c.context.instructions.length===0&&!(c.children&&c.children.length))}catch(e){return false}}
 function anyVis(C){const a=C.children;for(let i=0;i<a.length;i++){const c=a[i];if(c.visible&&c.renderable!==false&&c.alpha>.005&&!emptyG(c))return true}return false}
 // the air bends in a small circle: the picture there is taken aside and put back in rings, each moved as far as the old filter moved it
-let BC=null,BG=null;function bend(){const k=cv.width/FW,ST=CanvasRenderingContext2D.prototype.setTransform;
+let BC=null,BG=null;function bendO(){const k=cv.width/FW,ST=CanvasRenderingContext2D.prototype.setTransform;
   if(!BC){BC=document.createElement('canvas');BG=BC.getContext('2d')}
   for(const s of SHOCK){const R=s.scale.y*128,a=s.scale.x/s.scale.y,A=16*Math.min(1,s.alpha);if(!(R>2)||!(a>0)||!(A>.3))continue;const N=Math.max(6,Math.min(30,Math.round(A*k/.6)));          // each ring moves about half a pixel more than the one round it
    
@@ -18293,6 +18293,33 @@ let BC=null,BG=null;function bend(){const k=cv.width/FW,ST=CanvasRenderingContex
     for(let i=0;i<N;i++){const o=R*(1-Math.pow(i/N,.625)),n=R*(1-Math.pow((i+1)/N,.625)),m=(o+n)/2,sh=A*Math.pow(1-m/R,1.6),q=v=>Math.abs(v)<.04?(v<0?-.04:.04):v,sx=q(1-sh/(a*m)),sy=q(1-sh/m),
         dx=o*a*k+1,dy=o*k+1,wx=Math.min(hx,dx*Math.abs(sx)),wy=Math.min(hy,dy*Math.abs(sy)),ex=wx/Math.abs(sx),ey=wy/Math.abs(sy);
       g.save();ST.call(g,sx<0?-1:1,0,0,sy<0?-1:1,X,Y);g.beginPath();g.ellipse(0,0,o*a*k,o*k,0,0,6.2832);g.clip();g.drawImage(BC,hx-wx,hy-wy,wx*2,wy*2,-ex,-ey,ex*2,ey*2);g.restore()}
+    g.restore()}}
+// the spell batch: the shapes on one sheet, everything the duel handed over in one draw, added on top
+let LBM=null;function batchMake(){const im=window.WD_VTX?WD_VTX():{},K=Object.keys(im);if(!K.length||K.some(k=>!im[k].complete||!im[k].naturalWidth))return;const B=window.WD_LB,Z=136,N=8,c=document.createElement('canvas');c.width=N*Z;c.height=Math.ceil((K.length+1)/N)*Z;const x=c.getContext('2d');B.cell={};
+  [...K,'glow'].forEach((k,i)=>{const X=(i%N)*Z+4,Y=(i/N|0)*Z+4;if(k==='glow'){const q=x.createRadialGradient(X+64,Y+64,0,X+64,Y+64,64);q.addColorStop(0,'rgba(255,255,255,1)');q.addColorStop(1,'rgba(255,255,255,0)');x.fillStyle=q;x.fillRect(X,Y,128,128)}else x.drawImage(im[k],X,Y,128,128);
+    const u0=X/c.width,v0=Y/c.height,u1=(X+128)/c.width,v1=(Y+128)/c.height;B.cell[k]=[u0,v0,u1,v0,u1,v1,u0,v1]});
+  // the lights of a picture go in the smallest of a few stores that holds them, two of each in turn: only that much is sent and drawn, and never into a store the graphics chip may still be reading
+  B.pos=new Float32Array(B.max*48);const GEO=[];const make=z=>{const ix=new Uint16Array(z*6);for(let i=0;i<z;i++)ix.set([i*4,i*4+1,i*4+2,i*4,i*4+2,i*4+3],i*6);
+    const buf=new PIXI.Buffer({data:B.pos.subarray(0,z*48),usage:PIXI.BufferUsage.VERTEX|PIXI.BufferUsage.COPY_DST,shrinkToFit:false}),S=48;return{buf,geo:new PIXI.Geometry({attributes:{aPosition:{buffer:buf,format:'float32x2',stride:S,offset:0},aUV:{buffer:buf,format:'float32x2',stride:S,offset:8},aCol:{buffer:buf,format:'float32x4',stride:S,offset:16},aLine:{buffer:buf,format:'float32x4',stride:S,offset:32}},indexBuffer:ix})}};
+  for(const z of[32,64,128,256,512,1024,B.max])GEO.push({z,q:[make(z),make(z)],i:0});const geo=GEO[0].q[0].geo;
+  const src=new PIXI.CanvasSource({resource:c,autoGenerateMipmaps:true,scaleMode:'linear'}),sh=PIXI.Shader.from({gl:{vertex:'in vec2 aPosition;in vec2 aUV;in vec4 aCol;in vec4 aLine;out vec2 vUV;out vec4 vCol;out vec4 vL;void main(){gl_Position=vec4(aPosition,0.,1.);vUV=aUV;vCol=aCol;vL=aLine;}',
+    fragment:'in vec2 vUV;in vec4 vCol;in vec4 vL;uniform sampler2D uTexture;void main(){float t=texture(uTexture,vUV).a;float l=clamp(vL.w+.5-length(vec2(vL.x-clamp(vL.x,vL.z>5000.?-1e4:0.,vL.z),vL.y)),0.,1.);gl_FragColor=vCol*(vL.w<0.?t:l);}'},resources:{uTexture:src,uSampler:src.style}});
+  const m=new PIXI.Mesh({geometry:geo,shader:sh});m.blendMode='add';m.cullable=false;m.visible=false;stage.addChild(m);LBM={m,GEO};
+  B.begin=(g,scale,W,H)=>{const lo=window.WD_BATCHMIN===undefined?100:window.WD_BATCHMIN;B.many=B.c>=(B.many?lo*.7:lo);B.c=0;B.n=0;B.scale=scale;B.fw=W;B.fh=H;B.on=!!(B.many&&FX.active&&FX.ready&&FX.overlay&&(window.WD_FXMODE||'on')==='on'&&!(window.WD_CALM&&WD_CALM.on)&&WD_HUBFILM.a()<=0&&window.WD_BATCH!==false&&!(app.renderer.gl&&app.renderer.gl.isContextLost()));
+    const k=window.WD_NIGHT&&WD_NIGHT.on?0:window.WD_LIFT===undefined?1:window.WD_LIFT;B.lift=[1-30*k/255,1-29*k/255,1-32*k/255]};}
+function batchShow(){if(!LBM){batchMake();if(!LBM)return false}const B=window.WD_LB,n=B.n;if(n){const G=LBM.GEO.find(g=>g.z>=n),q=G.q[G.i^=1];B.pos.fill(0,n*48,G.z*48);q.buf.update();LBM.m.geometry=q.geo}LBM.m.visible=n>0;return n>0}
+function bend(){window.WD_BENDOLD?bendO():bendN()}
+function bendN(){const k=cv.width/FW,ST=CanvasRenderingContext2D.prototype.setTransform;
+  if(!BC){BC=document.createElement('canvas');BG=BC.getContext('2d')}
+  for(const s of SHOCK){const R=s.scale.y*128,a=s.scale.x/s.scale.y,A=16*Math.min(1,s.alpha);if(!(R>2)||!(a>0)||!(A>.3))continue;const N=Math.max(6,Math.min(30,Math.round(A*k/.6)));          // each ring moves about half a pixel more than the one round it
+   
+    const hx=Math.ceil(R*a*k)+2,hy=Math.ceil(R*k)+2,X=Math.round(s.position.x*k),Y=Math.round(s.position.y*k);if(X+hx<0||Y+hy<0||X-hx>cv.width||Y-hy>cv.height)continue;
+    const w=Math.ceil(hx/32)*64,h=Math.ceil(hy/32)*64;if(BC.width<w||BC.height<h){BC.width=Math.max(BC.width,w);BC.height=Math.max(BC.height,h)}
+    BG.globalCompositeOperation='copy';BG.drawImage(cv,X-hx,Y-hy,hx*2,hy*2,0,0,hx*2,hy*2);
+    g.save();g.globalAlpha=1;g.globalCompositeOperation='source-over';g.shadowBlur=0;g.imageSmoothingEnabled=true;
+    const PT_=g.createPattern(BC,'no-repeat');if(!PT_){g.restore();continue}g.fillStyle=PT_;
+    for(let i=0;i<N;i++){const o=R*(1-Math.pow(i/N,.625)),n=R*(1-Math.pow((i+1)/N,.625)),m=(o+n)/2,sh=A*Math.pow(1-m/R,1.6),q=v=>Math.abs(v)<.04?(v<0?-.04:.04):v,sx=q(1-sh/(a*m)),sy=q(1-sh/m),ix=n*a*k-2,iy=n*k-2;
+      ST.call(g,1,0,0,1,X,Y);g.beginPath();g.ellipse(0,0,o*a*k,o*k,0,0,6.2832);if(ix>1&&iy>1){g.moveTo(ix,0);g.ellipse(0,0,ix,iy,0,0,6.2832)}ST.call(g,1/sx,0,0,1/sy,X-hx/sx,Y-hy/sy);g.fill('evenodd')}
     g.restore()}}
 // the spell batch: the shapes on one sheet, everything the duel handed over in one draw, added on top
 let LBM=null;function batchMake(){const im=window.WD_VTX?WD_VTX():{},K=Object.keys(im);if(!K.length||K.some(k=>!im[k].complete||!im[k].naturalWidth))return;const B=window.WD_LB,Z=136,N=8,c=document.createElement('canvas');c.width=N*Z;c.height=Math.ceil((K.length+1)/N)*Z;const x=c.getContext('2d');B.cell={};
@@ -30134,8 +30161,8 @@ async function go(){
     if(flat)flat.disabled=n==='old buttons';window.WD_FXMODE=n==='no light layer'?'off':n==='light half size'?'halfres':'on';FL.bloom=n==='no glow'?false:b0;WD_RSSET(n==='picture half size'?.5:1);
     CUT.grass=n==='no grass';CUT.field=n==='no field';CUT.grade=n==='no shade';CUT.spells=n==='no spells drawn';CUT.all=n==='nothing drawn'};C.set=set;
   const PT=C.parts=new Map();window.WD_BATCHMIN=0;
-  for(const[k,rate,m]of[['war',40,1],['duel painted 3 times',4,3]])for(let i=0;i<8;i++){if(C.stop)break;const neu=(i&1)^(i>>1&1),n=k+(neu?', new':', old');window.WD_BATCH=!!neu;C.mult=m;await W(300);const r=await run(n,8000*q,rate);if(!PT.has(n))PT.set(n,[]);PT.get(n).push(r);keep(make(),false)}
-  C.mult=1;window.WD_BATCH=true;
+  const L0=LIST;for(const[k,rate,m,air]of[['war',40,1],['duel painted 3 times',4,3],['Explosions',6,1,1]])for(let i=0;i<8;i++){if(C.stop)break;const neu=(i&1)^(i>>1&1),n=k+(neu?', new':', old');window.WD_BATCH=!!neu&&!air;window.WD_BENDOLD=air?!neu:false;LIST=air?['darkfire']:L0;C.mult=m;await W(300);const r=await run(n,6000*q,rate);if(!PT.has(n))PT.set(n,[]);PT.get(n).push(r);keep(make(),false)}
+  C.mult=1;window.WD_BATCH=true;window.WD_BENDOLD=false;LIST=L0;
   set('everything');
   C.run=false;await W(200);paused=1;mon.remove();
   const text=make();keep(text,true);
