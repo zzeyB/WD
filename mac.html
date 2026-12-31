@@ -30080,8 +30080,8 @@ const el=document.createElement('div');el.id='mrn';el.innerHTML='<div>The game w
 for(const n of['pointerdown','pointerup','mousedown','mouseup'])el.addEventListener(n,e=>e.stopPropagation());
 const mon=document.createElement('div');mon.id='mrm';const W=ms=>new Promise(r=>setTimeout(r,ms)),N0=()=>performance.now(),raf=WD_LORES.rAF0,QK=/#quick/.test(location.hash)?.3:1;
 let away=0;document.addEventListener('visibilitychange',()=>{if(document.hidden)away++});
-const Z={rules:0,paint:0};let mult=1;
-{const u=updateFrame,d=rpDraw;updateFrame=function(){const t=N0();try{return u.apply(this,arguments)}finally{Z.rules+=N0()-t}};
+const Z={rules:0,paint:0};let mult=1,spam='',due=0,turn=0;          // spam: one spell thrown six times a second, for free, by both in turn
+{const u=updateFrame,d=rpDraw;updateFrame=function(){const t=N0();if(spam&&state==='play'&&t>due){due=t+167;const w=turn++&1?en:pl;w.gcd=0;w.cast=0;w.shE=160;w.buf=null;w.stun=w.frozen=0;try{fire(w,spam)}catch(e){}}try{return u.apply(this,arguments)}finally{Z.rules+=N0()-t}};
  rpDraw=function(){const t=N0();try{let r;for(let i=0;i<mult;i++)r=d.apply(this,arguments);return r}finally{Z.paint+=N0()-t}}}
 // one stretch: the gaps between pictures, and the work inside them
 const run=(name,ms)=>new Promise(res=>{const a=[];let l=0,T0=N0(),z={...Z},still=0,ft=0;const f=()=>raf(()=>{const n=N0();if(l){a.push(n-l);try{if(document.body.classList.contains('live')){if(FILM.t===ft)still++;ft=FILM.t}}catch(e){}}l=n;
@@ -30104,9 +30104,10 @@ async function go(){
   R.push(await run('duel',20000));const last=R[R.length-1];
   // the same duel painted several times a picture, until the computer can't keep up: then every part shows its real price
   mon.textContent='Now on purpose too heavy: finding what costs the most';let q=null;for(mult=2;mult<=48;mult=Math.ceil(mult*1.6)){q=await run('',700);if(q.avg>34)break}
-  const calls=mult,cost={},ways=[['all',()=>{},()=>{}],['old spell drawing',()=>{window.WD_BATCH=false},()=>{window.WD_BATCH=true}],['no spell layer',()=>{window.WD_FXMODE='off'},()=>{window.WD_FXMODE='on'}],['fewer pixels (75%)',()=>{const m=WD_LORES.m;m.h=Math.round(WD_RSDBG.get().h*.75);WD_RSDBG.apply()},()=>{WD_LORES.m.h=-1;WD_RSDBG.apply()}]];
-  for(let r=0;r<3;r++)for(const[n,on,off]of ways){on();await W(150);const x=await run('',1300);off();(cost[n]=cost[n]||[]).push(x.avg/calls)}
-  mult=1;mon.textContent='';const mid=a=>a.slice().sort((x,y)=>x-y)[a.length>>1];
+  const XPL='darkfire',b0=fireBlock;let thrown=0;fireBlock=function(w,k){return spam===k?null:b0.apply(this,arguments)};{const f0=fire;fire=function(w,k){const r=f0.apply(this,arguments);if(r&&k===spam)thrown++;return r}}          // darkfire = Explosion
+  const calls=mult,cost={},ways=[['all',()=>{},()=>{}],['old spell drawing',()=>{window.WD_BATCH=false},()=>{window.WD_BATCH=true}],['no spell layer',()=>{window.WD_FXMODE='off'},()=>{window.WD_FXMODE='on'}],['fewer pixels (75%)',()=>{const m=WD_LORES.m;m.h=Math.round(WD_RSDBG.get().h*.75);WD_RSDBG.apply()},()=>{WD_LORES.m.h=-1;WD_RSDBG.apply()}],['Explosions',()=>{spam=XPL},()=>{spam=''}],['Explosions, no bending air',()=>{spam=XPL;window.WD_FXMODE='nofilter'},()=>{spam='';window.WD_FXMODE='on'}]];
+  for(let r=0;r<3;r++)for(const[n,on,off]of ways){on();await W(/^Expl/.test(n)?700:150);const x=await run('',1300);off();(cost[n]=cost[n]||[]).push(x.avg/calls)}
+  mult=1;mon.textContent='';window.WD_THROWN=thrown;const mid=a=>a.slice().sort((x,y)=>x-y)[a.length>>1];
   // ten real presses: from the key going down to the first picture made after it, and to the picture where the spell has left the hand
   guard=true;await W(400);const P1=[],P2=[],P3=[];await duel('Pip');pl.ai=false;try{en.ai=false}catch(e){}let at=0,sent=0;
   const TR=[],T1=N0(),G={ArrowUp:'↑',ArrowDown:'↓',ArrowLeft:'←',ArrowRight:'→'},say=x=>{if(TR.length<400)TR.push(((N0()-T1)/1000).toFixed(2)+' '+x)};let good=0;
@@ -30118,7 +30119,7 @@ async function go(){
   const U=(navigator.userAgent.match(/(Version|Chrome|Firefox)\/[\d.]+/g)||[]).join(' '),S=SCENE.app.renderer,hz=R[0],low=hz.usual>28;
   const text=['WDMAC 1 '+U+' · '+innerWidth+'x'+innerHeight+'@'+devicePixelRatio+' · duel '+cv.width+'x'+cv.height+' · hub '+S.width+'x'+S.height+(away?' · LEFT THE PAGE '+away:'')+(low?' · SCREEN AT 30':''),
    ...R.map(r=>`${r.name.padEnd(13)} fps ${r.fps}  usual ${r.usual}  slow ${r.slow}  worst ${r.worst}  late ${r.late}  rules ${r.rules}  paint ${r.paint}  held still ${r.still}%`),
-   'price of one duel picture (x'+calls+'): '+Object.entries(cost).map(([k,v])=>k+' '+mid(v).toFixed(2)).join(' · '),
+   'price of one duel picture (x'+calls+'): '+Object.entries(cost).map(([k,v])=>k+' '+mid(v).toFixed(2)).join(' · ')+' (Explosions thrown '+window.WD_THROWN+')',
    `presses ${P2.length}: heard ${avg(P1)} · next picture ${avg(P2)} · spell sent ${avg(P3)} · spells ${good}`,'played: '+TR.join(' | '),...(skip.length?['not opened: '+skip]:[]),
    ...Log.entries.filter(e=>e.level==='error'||e.level==='fail').slice(0,4).map(e=>'error '+e.sub+' '+e.msg+' x'+e.n)].join('\n');
   window.WD_MACTEXT=text;el.style.display='flex';
