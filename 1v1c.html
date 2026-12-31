@@ -34,7 +34,7 @@ function key(e){if(e.type==='keydown'&&window.WD_SETTINGS&&WD_SETTINGS.key&&WD_S
   if(!e.isTrusted)return;let f;
   if(e.type==='keyup'){if(!(e.code in down))return;f=down[e.code];delete down[e.code]}
   else{if(!(e.code in turn)||e.ctrlKey||e.metaKey||e.altKey||typing(e.target)||!playing())return;f=down[e.code]=turn[e.code]}
-  e.stopImmediatePropagation();e.preventDefault();if(f)(e.target||window).dispatchEvent(new KeyboardEvent(e.type,{code:f,key:NAME[f]||f,repeat:e.repeat,shiftKey:e.shiftKey,bubbles:true,cancelable:true}))}
+  e.stopImmediatePropagation();e.preventDefault();if(f)(e.target||window).dispatchEvent(Object.assign(new KeyboardEvent(e.type,{code:f,key:NAME[f]||f,repeat:e.repeat,shiftKey:e.shiftKey,bubbles:true,cancelable:true}),{wdAt:e.timeStamp}))}
 addEventListener('keydown',key,true);addEventListener('keyup',key,true);
 })();
 //# sourceURL=js/core/settings-early.js
@@ -302,12 +302,12 @@ __WD_SC_BEG__ id="wd-menu-guard">
    if the device cannot hold ~55 FPS, steps its render resolution down (1.5 > 1.25 > 1; M16: no lower, a lower step draws the menu blocky), and only as a last resort caps it at 30 FPS.
    It never steps back up (no flicker between sizes). A strong device never triggers it, so the look is untouched there. #nomenuguard turns it off. */
 (function(){'use strict';try{if(/nomenuguard/.test(location.hash))return}catch(e){}
-var LV=[1.5,1.25,1],SLOW=20,N=12,SKIP=6,iv=setInterval(function(){
+var HANDY=!!(window.matchMedia&&matchMedia('(pointer:coarse)').matches),LV=[1.5,1.25,1],SLOW=20,N=HANDY?12:60,SKIP=HANDY?6:30,iv=setInterval(function(){
   var a=window.SCENE&&SCENE.app;if(!a||!a.ticker||!a.renderer)return;clearInterval(iv);
   var i=0,skip=SKIP,sum=0,n=0,capped=false,lastRes=a.renderer.resolution;
   while(i<LV.length-1&&LV[i+1]>=lastRes)i++;          // start from the resolution the scene really has
   a.ticker.add(function(t){var d=t.deltaMS;
-    if(d>250||d<=0){skip=SKIP;sum=0;n=0;return}       // a resume after a duel/ladder, a hidden tab: not a measurement
+    if(d>250||d<=0||(!HANDY&&window.WD_OPENING)){skip=SKIP;sum=0;n=0;return}       // a resume after a duel/ladder, a hidden tab: not a measurement
     if(skip>0){skip--;return}
     sum+=d;if(++n<N)return;var avg=sum/n;sum=0;n=0;
     if(avg<=SLOW)return;
@@ -3270,10 +3270,10 @@ function paintVignette(){const w=480,h=270,c=canvas(w,h),x=c.getContext('2d');co
 function paintGrain(){const s=256,c=canvas(s,s),x=c.getContext('2d'),im=x.createImageData(s,s),d=im.data;for(let i=0;i<s*s;i++){const v=128+(R()-.5)*90;d[i*4]=d[i*4+1]=d[i*4+2]=v;d[i*4+3]=255}x.putImageData(im,0,0);return c}
 
 // ---------------------------------------------------------------------------------------------------------------------
-let OLDAPP=null,REBUILD=0;
+let OLDAPP=null,REBUILD=0;const HANDY=!!(window.matchMedia&&matchMedia('(pointer:coarse)').matches);
 async function init(){
   const app=new PIXI.Application();
-  await app.init({resizeTo:window,backgroundColor:0x0f131c,antialias:window.WD_MENULORES===false,resolution:(window.WD_MENULORES===false?Math.min(window.devicePixelRatio||1,(window.matchMedia&&matchMedia('(pointer:coarse)').matches)?1.5:2):Math.max(.1,360/Math.max(1,innerHeight))),autoDensity:true,preference:'webgl'});
+  await app.init({resizeTo:window,backgroundColor:0x0f131c,antialias:window.WD_MENULORES===false,resolution:(window.WD_MENULORES===false?Math.min(window.devicePixelRatio||1,1.5):Math.max(.1,360/Math.max(1,innerHeight))),autoDensity:true,preference:'webgl'});
   document.body.appendChild(app.canvas);if(window.WD_MENULORES!==false){app.canvas.style.imageRendering='pixelated';addEventListener('resize',()=>{const r=Math.max(.1,360/Math.max(1,innerHeight));if(app.gone)return;if(Math.abs(app.renderer.resolution-r)>.001){app.renderer.resolution=r;app.resize()}})}
   const root=new PIXI.Container();app.stage.addChild(root);
   const L={sky:new PIXI.Container(),far:new PIXI.Container(),mid:new PIXI.Container(),near:new PIXI.Container(),ground:new PIXI.Container(),subject:new PIXI.Container(),front:new PIXI.Container(),grade:new PIXI.Container(),ui:new PIXI.Container()};
@@ -3403,7 +3403,7 @@ async function init(){
     const sw=app.screen.width,sh=app.screen.height,s=root.scale.x,ry=cl(sh*.775-.77*H*s,sh-H*s,0);root.position.y=ry;
     const z=Math.max(1,c.z),f0=(c.y0*sh-ry)/s,f1=(c.y*sh-ry)/s,b=(sh-ry)/s,lim=W/2*(z-1)+W*.115,dx=cl(c.x*sh/s,-lim,lim),x=W/2+dx-W/2*z,y=Math.max(f1-f0*z,b-H*z);
     for(const n of near){n.scale.set(z);n.position.set(x,y)}const zs=1+(z-1)*.2;L.sky.scale.set(zs);L.sky.position.set(W/2*(1-zs),.77*H*(1-zs));
-    const k=[z,x,y].map(v=>v.toFixed(2)).join();app.ticker.maxFPS=k===last?30:0;last=k}}          // at rest the wind needs no more than 30 pictures a second; while the camera moves it follows every one
+    const k=[z,x,y].map(v=>v.toFixed(2)).join();app.ticker.maxFPS=(k===last&&HANDY)||(window.WD_MENU_GUARD&&WD_MENU_GUARD.fps===30)?30:0;last=k}}          // at rest the wind needs no more than 30 pictures a second; while the camera moves it follows every one
   let SKYACC=0;app.ticker.add(tk=>{let dts=tk.deltaMS/1000;if(!(dts>0&&dts<.05))dts=window.SCENE.hubOn&&dts>0?Math.min(.1,dts):.016;window.SCENE.look();SKYACC+=dts;if(window.WD_MENUSKYEVERY===true||SKYACC>=.05){SKYR.render(SKYACC);SKYACC=0}GR.update(dts);seedT0+=dts;stepSeeds(dts,seedT0);DU.update(dts);if(app.screen.width!==lastW||app.screen.height!==lastH){lastW=app.screen.width;lastH=app.screen.height;fit()}
     grain.tilePosition.set((Math.random()*256)|0,(Math.random()*256)|0)}); // only the grain moves for now
   window.SCENE.ready=true;
@@ -3913,7 +3913,7 @@ __WD_SC_BEG__>
 // Constants and small shared tables: key map, glyphs, balance numbers (BAL), fonts.
 var NEWCTL=false;          // V91.3: classic controls (the CONTROLS test switch is gone)          // V90F test: OLD = Q shield, E/Shift dash, Flick from the kit. NEW = Flick always on Left, hold Left = Aegis, double-tap A / D = dash
 const KM={ArrowUp:'U',ArrowDown:'D',ArrowLeft:'L',ArrowRight:'R',KeyC:'C'},GL={U:'↑',D:'↓',L:'←',R:'→',C:'●',Q:'Q'};          // Zzey: C = Basic Cast (the wheel's centre, key C, pad R2)
-const show=c=>c.replace('.','').toUpperCase().split('').map(x=>GL[x]).join('+');
+const show=c=>c.replace(/[.+-]/,'').toUpperCase().split('').map(x=>GL[x]).join('+');
 const FOV_BASE=105;   // the base field of view of the whole game: change it here
 const BAL={
   playerHP:200,enemyHP:200,dmgToPlayer:1.25,dmgToEnemy:1.25,aiSpeed:1.2,castSlow:1.0,          /* B1j: was 1.35 - every wind-up and recovery 26% shorter */ aiReact:1,strikeDmg:20,agonisDot:6,healAmt:40,splash:.55,fov:FOV_BASE,hexCD:1.8,hexTime:3,hitFx:1.3,goldRef:.8,maxRef:.5
@@ -4487,7 +4487,7 @@ __WD_SC_BEG__>
 const fy=w=>GY-w.h;
 function mk(x,dir,ai){
   return{
-    x,dir,h:0,vy:0,hp:100,ai,cd:{},gcd:0,enLast:-9,enBusy:-9,enRest:false,lastK:null,lastKT:-9,frozen:0,stun:0,dis:0,lev:0,push:0,pull:0,petri:0,slow:0,imp:0,max:0,burn:0,jit:0,wet:0,cage:0,pain:0,ctl:0,mp:0,mvx:0,mpIn:null,mpSlam:false,mpHit:0,mpWT:0,koT:-9,rpX:0,rpY:0,sh:false,shT:0,shE:(window.WD_EMAX||120),shLock:0,cast:0,ct:0,rel:.1,cdur:.36,ck:'basic',cc:0,sq:0,hurt:0,rip:0,slam:false,mv:0,wantJump:false,held:false,sb:new SB(),q:[],think:1.3,mvT:0,mdir:0,shHold:0,mode:0,modeT:3,bow:0,hex:0,hexM:1,fl:0,mf:0
+    x,dir,h:0,vy:0,hp:100,ai,cd:{},gcd:0,enLast:-9,enBusy:-9,enRest:false,lastK:null,lastKT:-9,frozen:0,stun:0,dis:0,lev:0,push:0,pull:0,petri:0,slow:0,imp:0,max:0,burn:0,jit:0,wet:0,cage:0,pain:0,ctl:0,mp:0,mvx:0,mpIn:null,mpSlam:false,mpHit:0,mpWT:0,koT:-9,rpX:0,rpY:0,sh:false,shT:0,shTap:0,shHp:false,shE:(window.WD_EMAX||120),shLock:0,cast:0,ct:0,rel:.1,cdur:.36,ck:'basic',cc:0,sq:0,hurt:0,rip:0,slam:false,mv:0,wantJump:false,held:false,sb:new SB(),q:[],think:1.3,mvT:0,mdir:0,shHold:0,mode:0,modeT:3,bow:0,hex:0,hexM:1,fl:0,mf:0
   }
 }
 function reset(){
@@ -4660,13 +4660,13 @@ function fire(w,k,opt){
   if(bl){
     if(bl.quiet)return false;
     if(bl.why==='kit'){if(!s.fast){castNote(w,AR.on?'NOT IN YOUR SET':'LOCKED - not learned',null,true);SND.click()}return false}
-    if(!w.ai&&!bl.hard&&bl.wait<=SBX.buf){w.buf={k,t:T,opt:opt||null};return false}      // typed a moment early: it will fire the instant the lock ends
+    if(!w.ai&&!bl.hard&&bl.wait<=SBX.buf){const n={k,t:T,opt:opt||null};if(w.buf&&(w.buf2||w.buf.k!==k)&&!s.fast)w.buf2=n;else{w.buf=n;w.buf2=null}return false}      // typed a moment early: it will fire the instant the lock ends
     if(XP&&w===pl&&bl.why==='focus'&&!s.fast)XPS.st.nofocus++;if(!w.ai&&!s.fast)castNote(w,XP&&bl.why==='focus'?(w.enFail=T,'NOT ENOUGH ENERGY'):s.n+' ...',null,true);
     if(!w.ai&&XP&&bl.why==='focus'){try{if(window.wdFizzle)wdFizzle(w);SND.click()}catch(e){}}          // Zzey: a spell refused for energy fizzles at the wand (the existing fizzle + click), where the player is looking
     return false
   }
   if(w.ai&&state==='play'&&k!=='flick'&&k!=='dispel'&&!(opp(w).shE<EN.punish)&&w.shE-xpCost(k)<EN.reserve)return false;          // a bot keeps a reserve for defence, unless the other wizard is nearly empty
-  if(w.buf&&w.buf.k===k)w.buf=null;
+  if(w.buf&&w.buf.k===k){w.buf=w.buf2||null;w.buf2=null}
   if(XP){xpSpend(w,k);if(s.sp)w.xlc=T}
   // V77 RHYTHM: the same cheap word again and again is a drumbeat, not a duel. Each Basic Cast in a row (within RHYTHM.win of the last) counts; from the third on, the wand recovers a little slower.
   // Any other spell, or a pause, starts the count over, so mixing in a second spell keeps the full tempo.
@@ -4866,7 +4866,7 @@ function shatterFx(t,y,sg){
 const castWindup=w=>w.cast>0&&w.hp>0&&LT.some(e=>e.w===w&&!e.done);
 function interruptCast(t,sg,y){
   LT=LT.filter(e=>e.w!==t);
-  t.cast=0;t.ct=0;t.q.length=0;t.qk=null;t.buf=null;t.sb.reset();
+  t.cast=0;t.ct=0;t.q.length=0;t.qk=null;t.buf=t.buf2=null;t.sb.reset();
   t.gcd=Math.max(t.gcd,.6);t.jit=.6;
   t.dis=Math.max(t.dis||0,((t.stun||0)+.25)/(BAL.hitFx||1));t.disI=1;          // (hit() scales every status it sets by BAL.hitFx afterwards)          // the wand is gone while stunned and for a moment after; Dispel brings it back with the rest of the stun
   WD.push({x:t.x,y,vx:(sg||1)*220,vy:-460,r:0,l:(t.stun||1)+.25});
@@ -5679,7 +5679,11 @@ function upd(w,o,dt){
     }
   }
   if(w.pain>0){w.hp=Math.max(0,w.hp-BAL.agonisDot*(w.painM||1)*dt*RS(w));w.jit=.1}if(w.wet>0)w.burn=0;
-  if(w.held&&!(w!==pl&&!(window.LOCAL&&LOCAL.on)&&w.prof&&(w.prof.n||w.prof.name)==='Pip Harrow')&&!w.sh&&w.shLock<=0&&w.shE>8*(window.EN?EN.k:1)&&!cant&&!((window.ARULES&&ARULES.fixes)&&((w.cast>0&&w.ct<w.rel)||w.dsh))){          // ARENA A2
+  if(!w.ai){          // a person's Aegis tapped near the end of a dash waits for it, as an early spell does (SBX.buf); before, it was lost
+    if(w.held&&!w.shHp&&w.dsh&&DSH.shield-w.dsh.t<=SBX.buf&&DSH.shield>w.dsh.t)w.shTap=.15;
+    w.shHp=!!w.held;if(w.shTap>0&&!(w.dsh&&w.dsh.t<DSH.shield))w.shTap-=dt
+  }
+  if((w.held||w.shTap>0)&&!(w!==pl&&!(window.LOCAL&&LOCAL.on)&&w.prof&&(w.prof.n||w.prof.name)==='Pip Harrow')&&!w.sh&&w.shLock<=0&&w.shE>8*(window.EN?EN.k:1)&&!cant&&!((window.ARULES&&ARULES.fixes)&&((w.cast>0&&w.ct<w.rel)||(w.dsh&&w.dsh.t<DSH.shield)))){          // ARENA A2
     w.sh=true;
     w.shT=0;
     RG.push({x:w.x,y:fy(w)-45,r:34,c:'#ffe9a0',l:.3});
@@ -5688,7 +5692,7 @@ function upd(w,o,dt){
   if(w.sh){
     w.shT+=dt;
     w.shE-=(XP?XC.shDrain:38)*dt;
-    if(!w.held||w.shE<=0){
+    if(!(w.held||w.shTap>0)||w.shE<=0){
       w.sh=false;
       if(w.shE<=0){w.shE=0;w.shLock=1.4;txt(w.x,fy(w)-130,'SHIELD BROKEN','#8cf')}
     }
@@ -5784,7 +5788,7 @@ __WD_SC_BEG__>
 // SMOKE DASH: a universal movement ability. The wizard dissolves into smoke, streams along the lane and reforms.
 // Fairness: it is NOT invulnerability. Dissolving (0.20 s) and reforming (0.36 s) leave the body solid and hittable at the place it is; only the 0.34 s of travel is smoke
 // (projectiles pass through, damage and control do not land). No casting from the start until 0.16 s before the end, no Aegis, one dash per DSH.cd seconds.
-const DSH={dis:.20,trv:.34,ref:.36,dist:560,cd:0,lock:.74,minGap:100,minMove:30,cost:4};          // V91.2: no dash cooldown; each dash costs energy
+const DSH={dis:.20,trv:.34,ref:.36,dist:560,cd:0,lock:.74,shield:.74,minGap:100,minMove:30,cost:4};          // V91.2: no dash cooldown; each dash costs energy
 DSH.end=DSH.dis+DSH.trv+DSH.ref;
 function dashCan(w){
   return state==='play'&&!w.dsh&&(w.dshCd||0)<=0&&w.h<=.5&&w.hp>0&&!(w.frozen>0||w.stun>0||w.petri>0||w.pain>0||w.mp>0||w.cage>0||w.lev>0||w.pull>0||w.dis>0||w.cast>0||w.inv||w.deadT>0)
@@ -5798,7 +5802,7 @@ function dashStart(w,o,dir){
   x1=cl(x1,ARX0+10,ARX1-10);
   if(Math.abs(x1-w.x)<DSH.minMove)return false;
   w.dsh={t:0,x0:w.x,x1,dir:Math.sign(x1-w.x),sm:0};
-  w.shE=Math.max(0,w.shE-DSH.cost);w.enLast=T;w.dshCd=0;w.vxm=0;w.sh=false;w.shLock=Math.max(w.shLock,.25);w.push=0;w.mv=0;
+  w.shE=Math.max(0,w.shE-DSH.cost);w.enLast=T;w.dshCd=0;w.vxm=0;w.sh=false;w.shTap=0;w.shLock=Math.max(w.shLock,.25);w.push=0;w.mv=0;
   smoke(w.x,fy(w)-50,5);
   if(SND.dodge)SND.dodge();
   if(w===pl&&AR.on)ARL.dashes=(ARL.dashes||0)+1;
@@ -6083,7 +6087,7 @@ function bombBlast(z){
     ATK=w;
     let n=Math.round(22*(1-dx/z.r*.5));
     n+=fireStatus(t,w,'blastrune',2,3,true);
-    t.push=(t.x>x||t.x===x&&t.x>=w.x?1:-1)*620;cc(t,'stun',.3);
+    t.push=(t.x>=x?1:-1)*620;cc(t,'stun',.3);
     txt(t.x,fy(t)-130,'BLASTED','#ffb347');
     dmg(t,n);ATK=null
   }
@@ -8048,7 +8052,8 @@ function sbCands(w){
 // a spell is on its way at w: take it back (the key that started it turned out to be part of something else)
 function sbCancel(w,k){
   try{const s_=w===pl?0:w===en?1:-1;if(s_>=0){(window.WD_UNCAST||(window.WD_UNCAST=[])).push({s:s_,k,at:performance.now()});if(WD_UNCAST.length>8)WD_UNCAST.shift();if(window.WD_WITHDRAW)WD_WITHDRAW(s_,k);if(window.SND&&SND.cut)SND.cut(s_,k)}}catch(e){}
-  if(w.buf&&w.buf.k===k){w.buf=null;return}          // it had only been queued, and now never will be
+  if(w.buf2&&w.buf2.k===k){w.buf2=null;return}
+  if(w.buf&&w.buf.k===k){w.buf=w.buf2||null;w.buf2=null;return}          // it had only been queued, and now never will be
   if(w.ck!==k||!(w.cast>0))return;
   LT=LT.filter(e=>!(e.w===w&&e.k===k));
   if(k==='flick'){w.fl=0;w.flU=0}
@@ -8096,19 +8101,24 @@ class SB{
   slant(cc,sn,t,w,C,c){
     const q=[...sn.seq,cc],s0=this.seq,t0=this.ts;this.seq=q;this.ts=[...sn.ts,t];const b=this.pick(w,C).b;this.seq=s0;this.ts=t0;
     if(b||C.some(k=>{const p=S[k].p;for(let n=Math.min(q.length,p.length-1);n>0;n--)if(q.slice(-n).every((x,i)=>x===p[i])&&q.length-n<=sn.seq.length)return true;return false}))return true;
+    if((this.mark?this.mark==='-':t-sn.t>.045)&&this.apart(sn,c,C))return false;
     return !sn.undo.fired&&c!=='L'&&ACTIVE.some(k=>S[k].p.includes(cc))
   }
+  // read one after the other, do the arrows typed so far and c begin (or make) a spell you carry?
+  apart(sn,c,C){const q=[...sn.seq,sn.c];return C.some(k=>{const p=S[k].p;for(let n=Math.min(q.length,p.length-1);n>0;n--)if(p[n].includes(c)&&q.slice(-n).every((x,i)=>x===p[i]))return true;return false})}
   // could a neighbouring key, pressed a moment after c, make a chord that one of the spells in C uses?
   chordPartner(c,C,w){return CHORDS.some(cc=>cc.includes(c)&&C.some(k=>S[k].p.includes(cc)&&sbAvail(w,k)))}
   // does a longer spell that begins with b exist, that w could still cast?
   extendable(b,C,w){return C.some(q=>S[q].p.length>S[b].p.length&&sbStarts(S[q].p,S[b].p)&&sbAvail(w,q))}
   feed(c,t,w){
+    if(!w.ai&&w.buf)bufStep(w);
+    this.mark=c[1]==='+'||c[1]==='-'?c[1]:'';if(this.mark)c=c[0];          // how soon after the arrow before it a key was pressed, by the keyboard's own time
     this.touch=c[1]==='.';if(this.touch)c=c[0];          // M56: 'l.' = one whole touch on the pad: no second key can follow it, so a Flick need not wait for one
     const own=c.length===1&&c!==c.toUpperCase();if(own)c=c.toUpperCase();          // M55: a small letter is an arrow of its own
     if(!devEasy&&t-this.last>SBX.gap)this.reset();
     const C=sbCands(w),sn=this.snap;
     // two neighbouring keys that went down together are one chord: undo what the first one did and read both as that chord
-    if(!own&&!w.ai&&sn&&sn.c.length===1&&c.length===1&&c!==sn.c&&c!==OPPKEY[sn.c]&&t-sn.t<=SBX.chord){
+    if(!own&&!w.ai&&sn&&sn.c.length===1&&c.length===1&&c!==sn.c&&c!==OPPKEY[sn.c]&&t-sn.t<=(this.mark?.3:SBX.chord)){
       const cc=[sn.c,c].sort().join(''),u=sn.undo;
       if(CHORDS.includes(cc)&&this.slant(cc,sn,t,w,C,c)&&!(u.fired&&sbCommitted(w,u.fired.k))){          // (a Flick that already turned a spell aside is done: this key starts afresh)
         if(u.fired){sbCancel(w,u.fired.k);w.gcd=Math.max(0,u.fired.g0-(t-sn.t))}
@@ -8144,7 +8154,7 @@ class SB{
     // a Flick starts on its key at once, but it may be the first half of a chord (Left+Up = Dispel, Left+Down = Aquaburst): its catch waits out the chord window,
     // so a second key a frame or two later still turns it into the chord instead of a Flick that has already turned a spell aside and cannot be taken back
     if(b==='flick'&&c.length===1&&!this.touch&&!(w===pl&&window.PADIN)&&this.chordPartner(c,C,w))w.fHold=t+SBX.chord+.02;
-    const did=fire(w,b,opt),queued=!did&&!!(w.buf&&w.buf.k===b);          // cast now, or held for the moment the recovery ends
+    const did=fire(w,b,opt),queued=!did&&!!(w.buf&&w.buf.k===b||w.buf2&&w.buf2.k===b);          // cast now, or held for the moment the recovery ends
     if(did||queued)undo.fired={k:b,g0};
     this.lf={k:b,t};
     if(ext&&(did||queued))this.ff={k:b,n:S[b].p.length,t,g0,opt};else{this.seq=[];this.ts=[]}
@@ -8173,10 +8183,11 @@ function chordFlush(){
 function bufStep(w){
   const b=w.buf;
   if(!b)return;
-  if(T-b.t>SBX.bufLife||w.hp<=0||state!=='play'){w.buf=null;return}
+  if(w.hp<=0||state!=='play'){w.buf=w.buf2=null;return}
+  if(T-b.t>SBX.bufLife){w.buf=w.buf2||null;w.buf2=null;return}
   const bl=fireBlock(w,b.k);
-  if(bl&&bl.hard){w.buf=null;return}
-  if(!bl){w.buf=null;fire(w,b.k,b.opt)}
+  if(bl&&bl.hard){w.buf=w.buf2=null;return}
+  if(!bl){const n=w.buf2||null;w.buf=w.buf2=null;fire(w,b.k,b.opt);if(!w.buf&&n){n.t=T;w.buf=n}}
 }
 // which spell the arrows typed so far could still become (the shell lights that spell's chip)
 
@@ -12876,12 +12887,14 @@ function onKeyDown(e){
   if(state!=='play'||paused)return;
   if(e.wdTok!==undefined){if(e.wdTok)sbKey(e.wdTok)}
   else if(KM[e.code]&&!e.repeat){          // M55: on a keyboard, two arrows clearly apart in real time are two arrows, also when a hit froze the duel in between
-    const c=KM[e.code],n=performance.now();sbKey(c!=='C'&&n-arrowAt>90?c.toLowerCase():c);arrowAt=n}
+    const c=KM[e.code],n=pressedAt(e),d=n-arrowAt;sbKey(c==='C'?c:d>SBX.chord*1000?c.toLowerCase():c+(d>45?'-':'+'));arrowAt=n}
   keys[e.code]=true;
   if(LATCH[e.code]&&!e.repeat){fresh[e.code]=1;delete letgo[e.code]}
 }
 // M55: a quick Dash, jump or Aegis that begins and ends while the duel holds still (a hit, a slow frame) used to vanish, because the duel only
 // looks at what is held when it moves. Such a press now stays down until the duel has seen it once (the controller already worked like this).
+// the moment the key went down, also when the page was busy and hears of it late (a key you chose yourself carries it in wdAt)
+function pressedAt(e){const n=performance.now(),t=e.wdAt===undefined?e.timeStamp:e.wdAt;return t>0&&t<=n+1&&n-t<2000?t:n}
 let arrowAt=-1e9;const LATCH={KeyE:1,ShiftLeft:1,ShiftRight:1,KeyW:1,Space:1,KeyQ:1},fresh={},letgo={};
 function keysSeen(){for(const c in fresh){delete fresh[c];if(letgo[c]){delete letgo[c];keys[c]=false}}}
 function onKeyUp(e){const c=e.code;
@@ -16620,6 +16633,7 @@ function studioDraw(C,a,fr,t,dt,capeL){
   if(SIDE_ON)return null;
   const w=studioWiz();C=filmLook(C);w.C=C;w.capeL=capeL===undefined?(C.capeL||0):capeL;
   const T0=T_;T_=t;try{wizStep(w,t,dt||1/60)}catch(e){T_=T0;return null}
+  if(window.WD_NODRAW){T_=T0;return null}
   // the wizard faces +x; a=0 puts the camera in front of him
   const d=fr.d||330,h=fr.h||70,tx=fr.tx||0,ty=fr.ty||58,ca=a+.55;
   setCam(v3(Math.cos(ca)*d,h,Math.sin(ca)*d),v3(tx,ty,0),fr.fov||.5,0);
@@ -18273,16 +18287,20 @@ function anyVis(C){const a=C.children;for(let i=0;i<a.length;i++){const c=a[i];i
 // the air bends in a small circle: the picture there is taken aside and put back in rings, each moved as far as the old filter moved it
 let BC=null,BG=null;function bend(){const k=cv.width/FW,ST=CanvasRenderingContext2D.prototype.setTransform;
   if(!BC){BC=document.createElement('canvas');BG=BC.getContext('2d')}
-  for(const s of SHOCK){const R=s.scale.y*128,a=s.scale.x/s.scale.y,A=16*Math.min(1,s.alpha);if(!(R>2)||!(a>0)||!(A>.3))continue;const N=Math.max(6,Math.min(30,Math.round(A*k/.6)));          // each ring moves about half a pixel more than the one round it
-   
+  const MAX=window.WD_BENDN==null?30:window.WD_BENDN,Q=[];let x0=1e9,y0=1e9,x1=-1e9,y1=-1e9;
+  for(const s of SHOCK){const R=s.scale.y*128,a=s.scale.x/s.scale.y,A=16*Math.min(1,s.alpha);if(!(R>2)||!(a>0)||!(A>1))continue;
     const hx=Math.ceil(R*a*k)+2,hy=Math.ceil(R*k)+2,X=Math.round(s.position.x*k),Y=Math.round(s.position.y*k);if(X+hx<0||Y+hy<0||X-hx>cv.width||Y-hy>cv.height)continue;
-    const w=Math.ceil(hx/32)*64,h=Math.ceil(hy/32)*64;if(BC.width<w||BC.height<h){BC.width=Math.max(BC.width,w);BC.height=Math.max(BC.height,h)}
-    BG.globalCompositeOperation='copy';BG.drawImage(cv,X-hx,Y-hy,hx*2,hy*2,0,0,hx*2,hy*2);
-    g.save();g.globalAlpha=1;g.globalCompositeOperation='source-over';g.shadowBlur=0;g.imageSmoothingEnabled=true;
+    const o={R,a,A,hx,hy,X,Y,l:Math.max(0,X-hx),t:Math.max(0,Y-hy),r:Math.min(cv.width,X+hx),b:Math.min(cv.height,Y+hy)};if(!(o.r>o.l&&o.b>o.t))continue;Q.push(o);x0=Math.min(x0,o.l);y0=Math.min(y0,o.t);x1=Math.max(x1,o.r);y1=Math.max(y1,o.b)}
+  if(!Q.length)return;
+  if(BC.width!==cv.width||BC.height!==cv.height){BC.width=cv.width;BC.height=cv.height}          // same places as on the duel's canvas
+  const take=(l,t,r,b)=>{BG.globalCompositeOperation='source-over';BG.clearRect(l,t,r-l,b-t);BG.drawImage(cv,l,t,r-l,b-t,l,t,r-l,b-t)};take(x0,y0,x1,y1);if(!MAX)return;
+  g.save();g.globalAlpha=1;g.globalCompositeOperation='source-over';g.shadowBlur=0;g.imageSmoothingEnabled=true;
+  for(let j=0;j<Q.length;j++){const {R,a,A,hx,hy,X,Y,l,t,r,b}=Q[j];if(Q.slice(0,j).some(o=>o.l<r&&l<o.r&&o.t<b&&t<o.b))take(l,t,r,b);
+    const N=Math.max(6,Math.min(MAX,Math.round(A*k/.6)));
     for(let i=0;i<N;i++){const o=R*(1-Math.pow(i/N,.625)),n=R*(1-Math.pow((i+1)/N,.625)),m=(o+n)/2,sh=A*Math.pow(1-m/R,1.6),q=v=>Math.abs(v)<.04?(v<0?-.04:.04):v,sx=q(1-sh/(a*m)),sy=q(1-sh/m),
         dx=o*a*k+1,dy=o*k+1,wx=Math.min(hx,dx*Math.abs(sx)),wy=Math.min(hy,dy*Math.abs(sy)),ex=wx/Math.abs(sx),ey=wy/Math.abs(sy);
-      g.save();ST.call(g,sx<0?-1:1,0,0,sy<0?-1:1,X,Y);g.beginPath();g.ellipse(0,0,o*a*k,o*k,0,0,6.2832);g.clip();g.drawImage(BC,hx-wx,hy-wy,wx*2,wy*2,-ex,-ey,ex*2,ey*2);g.restore()}
-    g.restore()}}
+      g.save();ST.call(g,sx<0?-1:1,0,0,sy<0?-1:1,X,Y);g.beginPath();g.ellipse(0,0,o*a*k,o*k,0,0,6.2832);g.clip();g.drawImage(BC,X-wx,Y-wy,wx*2,wy*2,-ex,-ey,ex*2,ey*2);g.restore()}}
+  g.restore()}
 FX.frame=function(){
   if(!FX.ready||!FX.active||!F()||!F().A)return;const t0=performance.now(),dt=Math.min(.05,(t0-lastT)/1000);lastT=t0;const t=F().t;
   sizeToFilm();const MODE_=window.WD_FXMODE||'on';
@@ -18668,11 +18686,11 @@ body.studio:not(.live) #c{display:none}          /* the game canvas only shows i
 #ladder.on{display:block}
 #ldsky{position:absolute;inset:0;width:100%;height:100%}
 #ldstage{position:absolute;inset:0}
-#ldstage img{position:absolute;bottom:11%;left:56%;height:80%;transform:translateX(-50%);transition:transform .45s cubic-bezier(.2,.7,.2,1),opacity .45s,filter .45s;pointer-events:none;will-change:transform}
-#ldstage img.side{height:43%;bottom:17%;opacity:.22;filter:saturate(.5) brightness(.5) blur(.8px)}
-#ldstage img.prev{transform:translateX(calc(-50% - 40vw))}
-#ldstage img.next{transform:translateX(calc(-50% + 40vw))}
-#ldstage img.gone{opacity:0}
+#ldstage .fig{position:absolute;bottom:11%;left:56%;height:80%;transform:translateX(-50%);transition:transform .45s cubic-bezier(.2,.7,.2,1),opacity .45s,filter .45s;pointer-events:none;will-change:transform}
+#ldstage canvas.fig{inset:auto auto 11% 56%;width:auto;margin:0;display:block;max-width:none;max-height:none}#ldstage canvas.fig.side{bottom:17%}#ldstage .fig.side{height:43%;bottom:17%;opacity:.22;filter:saturate(.5) brightness(.5) blur(.8px)}
+#ldstage .fig.prev{transform:translateX(calc(-50% - 40vw))}
+#ldstage .fig.next{transform:translateX(calc(-50% + 40vw))}
+#ldstage .fig.gone{opacity:0}
 #ldeye{position:absolute;left:6.5%;top:7%;font-size:12px;letter-spacing:.42em;opacity:.55}
 #ldtut::after,#ldstudio::after,#ldonline::after{content:'';position:absolute;inset:-14px -10px -8px}#ldtut{position:relative}          /* Zzey (build 15): a 44 px tap area around the thin ladder links (they look the same) */
 #ldtut{display:none;margin:0 0 16px;padding:0 0 6px 2px;font-size:12px;letter-spacing:.42em;color:#f2efe8;opacity:.8;border-bottom:1px solid rgba(230,227,220,.5);cursor:pointer;width:max-content}#ldtut.on{display:block}
@@ -18703,7 +18721,7 @@ body.ladderduel #stbar button:not(#stCast):not(#stNext){display:none!important}
 body.ladderduel #stbar{background:transparent!important;border:none!important}
 body.ladderduel #jopen,body.ladderduel #jback,body.ladderduel #whylog,body.ladderduel #whylog+button{display:none!important}
 @media (pointer:coarse){#ldeye{top:20px}#ldcount{top:20px}#ldname{font-size:30px}#ldinfo{max-width:44%;bottom:15%}#ldline{font-size:13px;line-height:1.4}#ldrank{margin-bottom:8px}}
-@media (max-width:820px){#ldname{font-size:28px}#ldinfo{max-width:52%}#ldline{font-size:13px}#ldstage img{height:70%}#ldstage img.side{height:38%}}
+@media (max-width:820px){#ldname{font-size:28px}#ldinfo{max-width:52%}#ldline{font-size:13px}#ldstage .fig{height:70%}#ldstage .fig.side{height:38%}}
 `;document.head.appendChild(css);
 const L=document.createElement('div');L.id='ladder';L.innerHTML=
  '<canvas id="ldsky"></canvas><div id="ldstage"></div><div id="ldeye">THE DUEL LADDER</div><div id="ldcount"></div>'+
@@ -18731,7 +18749,7 @@ function shoot(c){
   const SD=STUDIO.draw,cvs=STUDIO.cv&&STUDIO.cv();if(!SD||!cvs)return null;
   const C=lookOf(c);if(!C)return null;
   let z=1;const fr={d:306,ty:64,h:78,fov:.5};let r=null;window.WD_NOFOOTSHADOW=1;try{   // Zzey: camera 25% further back = figure 20% smaller, so tall hats stay inside the canvas (the crop used to start above it)
-  for(let i=0;i<26;i++)r=SD(Object.assign({},C),-.3,fr,i/60,1/60);
+  try{window.WD_NODRAW=1;for(let i=0;i<25;i++)SD(Object.assign({},C),-.3,fr,i/60,1/60)}finally{window.WD_NODRAW=0}r=SD(Object.assign({},C),-.3,fr,25/60,1/60);
   if(r){const e=cvs.getContext('2d').getImageData(0,0,cvs.width,1).data;let cut=false;for(let i=3;i<e.length;i+=4)if(e[i]>40){cut=true;break}          // the hat touches the edge: step back, and show the picture that much larger
     if(cut){z=.74;fr.d=306/z;r=SD(Object.assign({},C),-.3,fr,26/60,1/60)}}
   }finally{window.WD_NOFOOTSHADOW=0}
@@ -18740,7 +18758,8 @@ function shoot(c){
   const sh=r.h*1.14*z,sw=sh*W/H;{let sx=r.x+r.w/2-sw/2,sy=r.y+r.h*(.5-.62*z),cw=sw,ch=sh,dx=0,dy=0;const kx=W/sw,ky=H/sh;   // never hand drawImage a source rectangle outside the canvas (iOS Safari mis-draws it)
     if(sx<0){dx=-sx*kx;cw+=sx;sx=0}if(sy<0){dy=-sy*ky;ch+=sy;sy=0}if(sx+cw>cvs.width)cw=cvs.width-sx;if(sy+ch>cvs.height)ch=cvs.height-sy;
     if(cw>0&&ch>0)x.drawImage(cvs,sx,sy,cw,ch,dx,dy,cw*kx,ch*ky)}   // Zzey: headroom for tall hats
-  return SHOTS[c.id]=k.toDataURL('image/png')}
+  {const a=Object.keys(SHOTS);for(const id of a)if(a.length-->7&&!SHOTS[id].isConnected)delete SHOTS[id]}          // a handful is kept, the rest is drawn again when needed
+  k.className='fig gone';k.dataset.id=c.id;return SHOTS[c.id]=k}
 
 // ---- the sky: the menu's slate, from a pale northern dawn at the first rung to near-black at the last
 const sky=$('ldsky');
@@ -18757,15 +18776,17 @@ function drawSky(p){
 
 // ---- showing a rung
 const stage=$('ldstage');
-function figure(c,cls){let im=stage.querySelector('img[data-id="'+c.id+'"]');if(!im){im=document.createElement('img');im.dataset.id=c.id;im.alt='';const u=shoot(c);if(u)im.src=u;im.className='gone';stage.appendChild(im);void im.offsetWidth}im.className=cls;return im}
+function figure(c,cls){let im=stage.querySelector('.fig[data-id="'+c.id+'"]');if(!im){im=shoot(c);if(!im){im=document.createElement('canvas');im.dataset.id=c.id}im.style.filter='';im.className='fig gone';stage.appendChild(im);void im.offsetWidth}im.className='fig '+cls;return im}
+let todo=[],busy=0;const later=f=>{todo.push(f);if(!busy){busy=1;requestAnimationFrame(function one(){const f=L.classList.contains('on')&&todo.shift();if(!f){todo=[];busy=0;return}try{f()}catch(e){console.warn('ladder',e)}requestAnimationFrame(one)})}};
+const beside=(c,cls)=>{if(SHOTS[c.id]||stage.querySelector('.fig[data-id="'+c.id+'"]'))figure(c,cls);else later(()=>{const k=CAST.findIndex(x=>x.id===c.id)-sel;if(k===1||k===-1){figure(c,k<0?'side prev':'side next')}})};
 function show(i,instant){
   CAST=castNow();if(!CAST.length)return;sel=Math.max(0,Math.min(CAST.length-1,i));const c=CAST[sel],p=CAST.length>1?sel/(CAST.length-1):0;
   if(window.WD_LADFIELD)WD_LADFIELD.rung();else drawSky(p);
-  const keep=new Set();
-  if(CAST[sel-1]){figure(CAST[sel-1],'side prev');keep.add(CAST[sel-1].id)}
+  todo.length=0;const keep=new Set();
+  if(CAST[sel-1]){beside(CAST[sel-1],'side prev');keep.add(CAST[sel-1].id)}
   figure(c,'');keep.add(c.id);
-  if(CAST[sel+1]){figure(CAST[sel+1],'side next');keep.add(CAST[sel+1].id)}
-  for(const im of [...stage.querySelectorAll('img')])if(!keep.has(im.dataset.id)){im.className='gone '+(CAST.findIndex(x=>x.id===im.dataset.id)<sel?'prev':'next');setTimeout(()=>{if(im.className.includes('gone'))im.remove()},500)}
+  if(CAST[sel+1]){beside(CAST[sel+1],'side next');keep.add(CAST[sel+1].id)}
+  for(const im of [...stage.querySelectorAll('.fig')])if(!keep.has(im.dataset.id)){im.className='fig gone '+(CAST.findIndex(x=>x.id===im.dataset.id)<sel?'prev':'next');setTimeout(()=>{if(im.className.includes('gone'))im.remove()},500)}
   {const tb=$('ldtut');if(tb)tb.classList.toggle('on',c.id==='pip'&&!!window.WD_SCHOOL)}const [main,sub]=c.name.split(/,\s*/);const nm=main.split(' ');$('ldname').innerHTML=nm.length>1?nm[0]+' <b>'+nm.slice(1).join(' ')+'</b>':main;
   $('ldsub').textContent=sub||'';$('ldsub').style.display=sub?'':'none';
   $('ldrank').textContent=rank(c.elo).toUpperCase()+'  ·  '+Math.round(c.elo)+' ELO';
@@ -18777,7 +18798,7 @@ function show(i,instant){
   for(const s of rail.children)s.classList.toggle('on',+s.dataset.k===sel);
   const on=rail.children[sel];if(on){const off=L.clientWidth/2-(on.offsetLeft+on.offsetWidth/2);rail.style.transition=instant?'none':'';rail.style.transform='translateX('+off+'px)'}
   // warm the neighbours' portraits so the next step is instant
-  setTimeout(()=>{for(const k of [sel-2,sel+2])if(CAST[k])shoot(CAST[k])},60)}
+  for(const k of [sel-2,sel+2])if(CAST[k]&&!SHOTS[CAST[k].id]){const c=CAST[k];later(()=>shoot(c))}}
 
 // ---- input: wheel, drag or swipe, arrows, clicks
 let wheelT=0;L.addEventListener('wheel',e=>{e.preventDefault();const now=Date.now();if(now-wheelT<260)return;const d=Math.abs(e.deltaX)>Math.abs(e.deltaY)?e.deltaX:e.deltaY;if(Math.abs(d)<4)return;wheelT=now;show(sel+(d>0?1:-1))},{passive:false});
@@ -21254,7 +21275,7 @@ __WD_SC_BEG__>// WD_NET: online duels with rollback netcode (GGPO style).
 // Needs: WD_SNAP (state save/restore), the recorder hook FE_REC.net, the film hooks (liveConsume / liveRewind), a transport.
 (function(){
 'use strict';
-const VER='wdnet-25';          /* the hub page meets only itself */
+const VER='wdnet-26';          /* the hub page meets only itself */
 const CFG={D:2,MAXRB:14,HASHN:60,SENDN:16,PINGMS:500,LOSTMS:6000};
 try{const q=/[?&]delay=(\d)/.exec(location.search);if(q){CFG.D=+q[1];CFG.fixedD=true}}catch(e){}
 // ---- the state the duel lives in (see WD_SNAP). Candidate roots are every top-level name of the duel's own files;
@@ -21272,7 +21293,7 @@ const rng=function(){let s=NETRNG.s|0;s=s+0x6D2B79F5|0;NETRNG.s=s;let t=Math.imu
 setInterval(()=>{if(window.WD_VIEWFLIP&&!(window.WD_NET&&WD_NET.on&&WD_NET.side===1))window.WD_VIEWFLIP=false;try{if(!(window.WD_NET&&WD_NET.on)&&typeof FLK!=='undefined'&&FLK.__tt0!=null&&FLK.tt!==FLK.__tt0)FLK.tt=FLK.__tt0}catch(e){}},500);          // M28: the mirror is only ever on during an online duel as the guest
 // ---- inputs: held keys as bits, plus the arrow tokens typed this tick
 const BIT={KeyA:1,KeyD:2,KeyW:4,Space:4,KeyQ:8,KeyE:16,ShiftLeft:16,ShiftRight:16};
-const MIR={L:'R',R:'L',LU:'RU',RU:'LU',DL:'DR',DR:'DL',U:'U',D:'D',l:'r',r:'l','l.':'r.','r.':'l.'};
+const MIR={L:'R',R:'L',LU:'RU',RU:'LU',DL:'DR',DR:'DL',U:'U',D:'D',l:'r',r:'l','l.':'r.','r.':'l.','L+':'R+','R+':'L+','L-':'R-','R-':'L-'};
 const EMPTY={b:0,k:[]},SAVEK=3;          // the duel is saved every third tick (60 is a multiple: the checksums need those); a rewind plays at most two ticks more
 const same=(a,b)=>a.b===b.b&&a.k.length===b.k.length&&a.k.every((c,i)=>c===b.k[i]);
 function sampleLocal(){let b=0;for(const c in BIT)if(keys[c])b|=BIT[c];if(N.side===1&&window.WD_VIEWFLIP){const l=b&1,r=b&2;b=(b&~3)|(l?2:0)|(r?1:0)}
@@ -23319,7 +23340,7 @@ const st=document.createElement('style');st.id='wdcolour';st.textContent=`:root{
 canvas,img,video,#legacy .bg,#wdset .bg,#wdsb .bg,#hub .a u,.pad .sk,.pad svg:not(.ring),#legacy .me .rk,#legacy b.w,#legacy b.l{filter:saturate(var(--wd-colour))}
 body #hub .a .g canvas{filter:saturate(var(--wd-colour))!important}
 #labcv{filter:saturate(calc(1.225*var(--wd-colour)))!important}
-#ldstage img.side{filter:saturate(calc(.5*var(--wd-colour))) brightness(.5) blur(.8px)}`;
+#ldstage .fig.side{filter:saturate(calc(.5*var(--wd-colour))) brightness(.5) blur(.8px)}`;
 document.head.appendChild(st);window.WD_COLOUR=v=>document.documentElement.style.setProperty('--wd-colour',v)})();
 //# sourceURL=js/core/colour.js
 __WD_SC_END__>
@@ -25356,7 +25377,7 @@ __WD_SC_END__>
 __WD_SC_BEG__>(()=>{const LR=window.WD_LORES;
 function apply(){try{WD_RSDBG.apply()}catch(e){}
   const px=LR.m.px?'pixelated':'auto';try{cv.style.imageRendering=px}catch(e){}
-  const A=window.STUDIO_FX&&STUDIO_FX.app;if(A&&A.renderer){try{const k_=LR.k||1;if(A.renderer.resolution!==k_||A.canvas.width!==Math.round(A.screen.width*k_))A.renderer.resize(A.screen.width,A.screen.height,k_);A.canvas.style.imageRendering=px}catch(e){}}
+  const A=window.STUDIO_FX&&STUDIO_FX.app;if(A&&A.renderer){try{const k_=LR.k||A.renderer.resolution;if(A.renderer.resolution!==k_||A.canvas.width!==Math.round(A.screen.width*k_))A.renderer.resize(A.screen.width,A.screen.height,k_);A.canvas.style.imageRendering=px}catch(e){}}
   lab.textContent=LR.m.n+(window.WD_FXMODE==='off'?' · no pixi':' · PIXI ON')}
 // frame-cost meter: time spent inside every animation-frame callback (all CPU work of a frame), and the gap between frames
 const rAF0=WD_LORES.rAF0;let cpu=0,frames=0,worst=0,gapW=0,lastF=0,t0=performance.now(),GAPS=[];
@@ -25665,7 +25686,7 @@ function paint(c,i,C){const b=document.getElementById('ldduel');if(!b)return;if(
   let m=document.getElementById('ldlock');if(!m){m=document.createElement('div');m.id='ldlock';m.style.cssText='margin-top:12px;font-size:12px;letter-spacing:.3em;opacity:.7;text-transform:uppercase';b.insertAdjacentElement('afterend',m)}
   const lk=locked(i,C);b.textContent=lk?'LOCKED':b.dataset.t;b.style.opacity=lk?'.35':'';b.style.cursor=lk?'default':'';
   m.textContent=lk?'Beat '+C[i-1].name.split(',')[0]+' to open':'';
-  const im=document.querySelector('#ldstage img[data-id="'+c.id+'"]');if(im)im.style.filter=lk?'brightness(.25) saturate(.3)':''}
+  const im=document.querySelector('#ldstage .fig[data-id="'+c.id+'"]');if(im)im.style.filter=lk?'brightness(.25) saturate(.3)':''}
 function nudge(C,i){const m=document.getElementById('ldlock');if(!m)return;m.style.opacity='1';m.animate&&m.animate([{transform:'translateX(-6px)'},{transform:'translateX(6px)'},{transform:'translateX(0)'}],{duration:240});setTimeout(()=>m.style.opacity='.7',600)}
 window.WD_LADLOCK={locked,paint,nudge,beaten:B,passed:P};
 // honest order: sort the cast by measured Elo (after the labels are applied)
