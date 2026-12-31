@@ -16614,6 +16614,7 @@ function studioDraw(C,a,fr,t,dt,capeL){
   if(SIDE_ON)return null;
   const w=studioWiz();C=filmLook(C);w.C=C;w.capeL=capeL===undefined?(C.capeL||0):capeL;
   const T0=T_;T_=t;try{wizStep(w,t,dt||1/60)}catch(e){T_=T0;return null}
+  if(window.WD_NODRAW){T_=T0;return null}
   // the wizard faces +x; a=0 puts the camera in front of him
   const d=fr.d||330,h=fr.h||70,tx=fr.tx||0,ty=fr.ty||58,ca=a+.55;
   setCam(v3(Math.cos(ca)*d,h,Math.sin(ca)*d),v3(tx,ty,0),fr.fov||.5,0);
@@ -18266,7 +18267,7 @@ function anyVis(C){const a=C.children;for(let i=0;i<a.length;i++){const c=a[i];i
 // the air bends in a small circle: the picture there is taken aside and put back in rings, each moved as far as the old filter moved it
 let BC=null,BG=null;function bend(){const k=cv.width/FW,ST=CanvasRenderingContext2D.prototype.setTransform;
   if(!BC){BC=document.createElement('canvas');BG=BC.getContext('2d')}
-  const MAX=window.WD_BENDN==null?14:window.WD_BENDN,Q=[];let x0=1e9,y0=1e9,x1=-1e9,y1=-1e9;
+  const MAX=window.WD_BENDN==null?30:window.WD_BENDN,Q=[];let x0=1e9,y0=1e9,x1=-1e9,y1=-1e9;
   for(const s of SHOCK){const R=s.scale.y*128,a=s.scale.x/s.scale.y,A=16*Math.min(1,s.alpha);if(!(R>2)||!(a>0)||!(A>1))continue;
     const hx=Math.ceil(R*a*k)+2,hy=Math.ceil(R*k)+2,X=Math.round(s.position.x*k),Y=Math.round(s.position.y*k);if(X+hx<0||Y+hy<0||X-hx>cv.width||Y-hy>cv.height)continue;
     const o={R,a,A,hx,hy,X,Y,l:Math.max(0,X-hx),t:Math.max(0,Y-hy),r:Math.min(cv.width,X+hx),b:Math.min(cv.height,Y+hy)};if(!(o.r>o.l&&o.b>o.t))continue;Q.push(o);x0=Math.min(x0,o.l);y0=Math.min(y0,o.t);x1=Math.max(x1,o.r);y1=Math.max(y1,o.b)}
@@ -18665,11 +18666,11 @@ body.studio:not(.live) #c{display:none}          /* the game canvas only shows i
 #ladder.on{display:block}
 #ldsky{position:absolute;inset:0;width:100%;height:100%}
 #ldstage{position:absolute;inset:0}
-#ldstage img{position:absolute;bottom:11%;left:56%;height:80%;transform:translateX(-50%);transition:transform .45s cubic-bezier(.2,.7,.2,1),opacity .45s,filter .45s;pointer-events:none;will-change:transform}
-#ldstage img.side{height:43%;bottom:17%;opacity:.22;filter:saturate(.5) brightness(.5) blur(.8px)}
-#ldstage img.prev{transform:translateX(calc(-50% - 40vw))}
-#ldstage img.next{transform:translateX(calc(-50% + 40vw))}
-#ldstage img.gone{opacity:0}
+#ldstage .fig{position:absolute;bottom:11%;left:56%;height:80%;transform:translateX(-50%);transition:transform .45s cubic-bezier(.2,.7,.2,1),opacity .45s,filter .45s;pointer-events:none;will-change:transform}
+#ldstage canvas.fig{inset:auto auto 11% 56%;width:auto;margin:0;display:block;max-width:none;max-height:none}#ldstage canvas.fig.side{bottom:17%}#ldstage .fig.side{height:43%;bottom:17%;opacity:.22;filter:saturate(.5) brightness(.5) blur(.8px)}
+#ldstage .fig.prev{transform:translateX(calc(-50% - 40vw))}
+#ldstage .fig.next{transform:translateX(calc(-50% + 40vw))}
+#ldstage .fig.gone{opacity:0}
 #ldeye{position:absolute;left:6.5%;top:7%;font-size:12px;letter-spacing:.42em;opacity:.55}
 #ldtut::after,#ldstudio::after,#ldonline::after{content:'';position:absolute;inset:-14px -10px -8px}#ldtut{position:relative}          /* Zzey (build 15): a 44 px tap area around the thin ladder links (they look the same) */
 #ldtut{display:none;margin:0 0 16px;padding:0 0 6px 2px;font-size:12px;letter-spacing:.42em;color:#f2efe8;opacity:.8;border-bottom:1px solid rgba(230,227,220,.5);cursor:pointer;width:max-content}#ldtut.on{display:block}
@@ -18700,7 +18701,7 @@ body.ladderduel #stbar button:not(#stCast):not(#stNext){display:none!important}
 body.ladderduel #stbar{background:transparent!important;border:none!important}
 body.ladderduel #jopen,body.ladderduel #jback,body.ladderduel #whylog,body.ladderduel #whylog+button{display:none!important}
 @media (pointer:coarse){#ldeye{top:20px}#ldcount{top:20px}#ldname{font-size:30px}#ldinfo{max-width:44%;bottom:15%}#ldline{font-size:13px;line-height:1.4}#ldrank{margin-bottom:8px}}
-@media (max-width:820px){#ldname{font-size:28px}#ldinfo{max-width:52%}#ldline{font-size:13px}#ldstage img{height:70%}#ldstage img.side{height:38%}}
+@media (max-width:820px){#ldname{font-size:28px}#ldinfo{max-width:52%}#ldline{font-size:13px}#ldstage .fig{height:70%}#ldstage .fig.side{height:38%}}
 `;document.head.appendChild(css);
 const L=document.createElement('div');L.id='ladder';L.innerHTML=
  '<canvas id="ldsky"></canvas><div id="ldstage"></div><div id="ldeye">THE DUEL LADDER</div><div id="ldcount"></div>'+
@@ -18728,7 +18729,7 @@ function shoot(c){
   const SD=STUDIO.draw,cvs=STUDIO.cv&&STUDIO.cv();if(!SD||!cvs)return null;
   const C=lookOf(c);if(!C)return null;
   let z=1;const fr={d:306,ty:64,h:78,fov:.5};let r=null;window.WD_NOFOOTSHADOW=1;try{   // Zzey: camera 25% further back = figure 20% smaller, so tall hats stay inside the canvas (the crop used to start above it)
-  for(let i=0;i<26;i++)r=SD(Object.assign({},C),-.3,fr,i/60,1/60);
+  try{window.WD_NODRAW=1;for(let i=0;i<25;i++)SD(Object.assign({},C),-.3,fr,i/60,1/60)}finally{window.WD_NODRAW=0}r=SD(Object.assign({},C),-.3,fr,25/60,1/60);
   if(r){const e=cvs.getContext('2d').getImageData(0,0,cvs.width,1).data;let cut=false;for(let i=3;i<e.length;i+=4)if(e[i]>40){cut=true;break}          // the hat touches the edge: step back, and show the picture that much larger
     if(cut){z=.74;fr.d=306/z;r=SD(Object.assign({},C),-.3,fr,26/60,1/60)}}
   }finally{window.WD_NOFOOTSHADOW=0}
@@ -18737,7 +18738,8 @@ function shoot(c){
   const sh=r.h*1.14*z,sw=sh*W/H;{let sx=r.x+r.w/2-sw/2,sy=r.y+r.h*(.5-.62*z),cw=sw,ch=sh,dx=0,dy=0;const kx=W/sw,ky=H/sh;   // never hand drawImage a source rectangle outside the canvas (iOS Safari mis-draws it)
     if(sx<0){dx=-sx*kx;cw+=sx;sx=0}if(sy<0){dy=-sy*ky;ch+=sy;sy=0}if(sx+cw>cvs.width)cw=cvs.width-sx;if(sy+ch>cvs.height)ch=cvs.height-sy;
     if(cw>0&&ch>0)x.drawImage(cvs,sx,sy,cw,ch,dx,dy,cw*kx,ch*ky)}   // Zzey: headroom for tall hats
-  return SHOTS[c.id]=k.toDataURL('image/png')}
+  {const a=Object.keys(SHOTS);for(const id of a)if(a.length-->7&&!SHOTS[id].isConnected)delete SHOTS[id]}          // a handful is kept, the rest is drawn again when needed
+  k.className='fig gone';k.dataset.id=c.id;return SHOTS[c.id]=k}
 
 // ---- the sky: the menu's slate, from a pale northern dawn at the first rung to near-black at the last
 const sky=$('ldsky');
@@ -18754,15 +18756,17 @@ function drawSky(p){
 
 // ---- showing a rung
 const stage=$('ldstage');
-function figure(c,cls){let im=stage.querySelector('img[data-id="'+c.id+'"]');if(!im){im=document.createElement('img');im.dataset.id=c.id;im.alt='';const u=shoot(c);if(u)im.src=u;im.className='gone';stage.appendChild(im);void im.offsetWidth}im.className=cls;return im}
+function figure(c,cls){let im=stage.querySelector('.fig[data-id="'+c.id+'"]');if(!im){im=shoot(c);if(!im){im=document.createElement('canvas');im.dataset.id=c.id}im.style.filter='';im.className='fig gone';stage.appendChild(im);void im.offsetWidth}im.className='fig '+cls;return im}
+let todo=[],busy=0;const later=f=>{todo.push(f);if(!busy){busy=1;requestAnimationFrame(function one(){const f=L.classList.contains('on')&&todo.shift();if(!f){todo=[];busy=0;return}try{f()}catch(e){console.warn('ladder',e)}requestAnimationFrame(one)})}};
+const beside=(c,cls)=>{if(SHOTS[c.id]||stage.querySelector('.fig[data-id="'+c.id+'"]'))figure(c,cls);else later(()=>{const k=CAST.findIndex(x=>x.id===c.id)-sel;if(k===1||k===-1){figure(c,k<0?'side prev':'side next')}})};
 function show(i,instant){
   CAST=castNow();if(!CAST.length)return;sel=Math.max(0,Math.min(CAST.length-1,i));const c=CAST[sel],p=CAST.length>1?sel/(CAST.length-1):0;
   if(window.WD_LADFIELD)WD_LADFIELD.rung();else drawSky(p);
-  const keep=new Set();
-  if(CAST[sel-1]){figure(CAST[sel-1],'side prev');keep.add(CAST[sel-1].id)}
+  todo.length=0;const keep=new Set();
+  if(CAST[sel-1]){beside(CAST[sel-1],'side prev');keep.add(CAST[sel-1].id)}
   figure(c,'');keep.add(c.id);
-  if(CAST[sel+1]){figure(CAST[sel+1],'side next');keep.add(CAST[sel+1].id)}
-  for(const im of [...stage.querySelectorAll('img')])if(!keep.has(im.dataset.id)){im.className='gone '+(CAST.findIndex(x=>x.id===im.dataset.id)<sel?'prev':'next');setTimeout(()=>{if(im.className.includes('gone'))im.remove()},500)}
+  if(CAST[sel+1]){beside(CAST[sel+1],'side next');keep.add(CAST[sel+1].id)}
+  for(const im of [...stage.querySelectorAll('.fig')])if(!keep.has(im.dataset.id)){im.className='fig gone '+(CAST.findIndex(x=>x.id===im.dataset.id)<sel?'prev':'next');setTimeout(()=>{if(im.className.includes('gone'))im.remove()},500)}
   {const tb=$('ldtut');if(tb)tb.classList.toggle('on',c.id==='pip'&&!!window.WD_SCHOOL)}const [main,sub]=c.name.split(/,\s*/);const nm=main.split(' ');$('ldname').innerHTML=nm.length>1?nm[0]+' <b>'+nm.slice(1).join(' ')+'</b>':main;
   $('ldsub').textContent=sub||'';$('ldsub').style.display=sub?'':'none';
   $('ldrank').textContent=rank(c.elo).toUpperCase()+'  ·  '+Math.round(c.elo)+' ELO';
@@ -18774,7 +18778,7 @@ function show(i,instant){
   for(const s of rail.children)s.classList.toggle('on',+s.dataset.k===sel);
   const on=rail.children[sel];if(on){const off=L.clientWidth/2-(on.offsetLeft+on.offsetWidth/2);rail.style.transition=instant?'none':'';rail.style.transform='translateX('+off+'px)'}
   // warm the neighbours' portraits so the next step is instant
-  setTimeout(()=>{for(const k of [sel-2,sel+2])if(CAST[k])shoot(CAST[k])},60)}
+  for(const k of [sel-2,sel+2])if(CAST[k]&&!SHOTS[CAST[k].id]){const c=CAST[k];later(()=>shoot(c))}}
 
 // ---- input: wheel, drag or swipe, arrows, clicks
 let wheelT=0;L.addEventListener('wheel',e=>{e.preventDefault();const now=Date.now();if(now-wheelT<260)return;const d=Math.abs(e.deltaX)>Math.abs(e.deltaY)?e.deltaX:e.deltaY;if(Math.abs(d)<4)return;wheelT=now;show(sel+(d>0?1:-1))},{passive:false});
@@ -23309,7 +23313,7 @@ const st=document.createElement('style');st.id='wdcolour';st.textContent=`:root{
 canvas,img,video,#legacy .bg,#wdset .bg,#wdsb .bg,#hub .a u,.pad .sk,.pad svg:not(.ring),#legacy .me .rk,#legacy b.w,#legacy b.l{filter:saturate(var(--wd-colour))}
 body #hub .a .g canvas{filter:saturate(var(--wd-colour))!important}
 #labcv{filter:saturate(calc(1.225*var(--wd-colour)))!important}
-#ldstage img.side{filter:saturate(calc(.5*var(--wd-colour))) brightness(.5) blur(.8px)}`;
+#ldstage .fig.side{filter:saturate(calc(.5*var(--wd-colour))) brightness(.5) blur(.8px)}`;
 document.head.appendChild(st);
 const flat=document.createElement('style');document.head.appendChild(flat);let now=COLOUR,had=0;
 const strong=(r,g,b,s)=>[.213+.787*s,.715-.715*s,.072-.072*s,.213-.213*s,.715+.285*s,.072-.072*s,.213-.213*s,.715-.715*s,.072+.928*s].reduce((o,k,i)=>{o[i/3|0]+=k*[r,g,b][i%3];return o},[0,0,0]).map(v=>Math.max(0,Math.min(255,Math.round(v))));
@@ -25662,7 +25666,7 @@ function paint(c,i,C){const b=document.getElementById('ldduel');if(!b)return;if(
   let m=document.getElementById('ldlock');if(!m){m=document.createElement('div');m.id='ldlock';m.style.cssText='margin-top:12px;font-size:12px;letter-spacing:.3em;opacity:.7;text-transform:uppercase';b.insertAdjacentElement('afterend',m)}
   const lk=locked(i,C);b.textContent=lk?'LOCKED':b.dataset.t;b.style.opacity=lk?'.35':'';b.style.cursor=lk?'default':'';
   m.textContent=lk?'Beat '+C[i-1].name.split(',')[0]+' to open':'';
-  const im=document.querySelector('#ldstage img[data-id="'+c.id+'"]');if(im)im.style.filter=lk?'brightness(.25) saturate(.3)':''}
+  const im=document.querySelector('#ldstage .fig[data-id="'+c.id+'"]');if(im)im.style.filter=lk?'brightness(.25) saturate(.3)':''}
 function nudge(C,i){const m=document.getElementById('ldlock');if(!m)return;m.style.opacity='1';m.animate&&m.animate([{transform:'translateX(-6px)'},{transform:'translateX(6px)'},{transform:'translateX(0)'}],{duration:240});setTimeout(()=>m.style.opacity='.7',600)}
 window.WD_LADLOCK={locked,paint,nudge,beaten:B,passed:P};
 // honest order: sort the cast by measured Elo (after the labels are applied)
