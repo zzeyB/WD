@@ -1,0 +1,83 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>WD two players, one page</title><style>
+html,body{margin:0;height:100%;background:#0b0e12;color:#ece9e2;font:400 15px/1.45 "Avenir Next",Avenir,"Segoe UI",Arial,sans-serif;overflow:hidden}
+#top{position:fixed;inset:0;display:flex;flex-direction:column}#g{display:flex;gap:4px;flex:none;width:100%}#g>div{position:relative;flex:1;aspect-ratio:16/9;background:#11151b;overflow:hidden}
+#g iframe{position:absolute;inset:0;width:100%;height:100%;border:0}#g .solo{flex:1;aspect-ratio:auto;height:100vh}
+.m{position:absolute;left:0;right:0;bottom:6px;text-align:center;pointer-events:none;font-size:13px;text-shadow:0 1px 3px #000;font-variant-numeric:tabular-nums;z-index:3}
+#p{flex:1;overflow:auto;padding:14px 22px;box-sizing:border-box}#p table{border-collapse:collapse;font-variant-numeric:tabular-nums}#p td,#p th{padding:1px 13px 1px 0;text-align:right;font-weight:400}#p th{color:#a5a49f}#p td:first-child,#p th:first-child{text-align:left}
+button{font:500 15px/1 inherit;padding:13px 22px;margin:4px 8px 4px 0;background:#f4efdf;color:#141924;border:0;border-radius:3px;cursor:pointer}button.s{background:#262d38;color:#ece9e2}
+textarea{width:100%;height:58px;background:#11151b;color:#ece9e2;border:1px solid #333b47;font:12px monospace;box-sizing:border-box}.bad{color:#ff9a7a}small{color:#a5a49f}
+</style></head><body><div id="top"><div id="g"></div><div id="p"></div></div><script>
+(()=>{'use strict';
+const $=s=>document.querySelector(s),Q=new URLSearchParams(location.search),LAG=+(Q.get('lag')||25),JIT=+(Q.get('jit')||5),SEC=+(Q.get('secs')||7);
+const PAGES={after:'1v1c.html',before:'1v1.html'};
+// what they cast: [name, spells a second, who, one spell]
+const PLAN=[['Nobody casts',0,'both'],['One casts, 4 a second',4,'left'],['Both, 2 a second',2,'both'],['Both, 4',4,'both'],['Both, 6',6,'both'],['Both, 10',10,'both'],['Both, 15',15,'both'],['Explosion only, 4',4,'both','darkfire'],['Basic only, 4',4,'both','basic'],['Nobody casts again',0,'both']];
+let W=[],text='',mode='',which=Q.get('page')==='before'?'before':'after',results={};
+function start(){$('#g').innerHTML='';$('#g').style.display='none';W=[];
+  $('#p').innerHTML=`<p>Both players of a real online duel, casting by themselves, from 2 to 15 spells a second each. Spells are free here and nobody can fall. Nothing is saved.<br><small>Fast flashes. Keep this window in front and don't touch anything while it runs, about ${Math.round(PLAN.length*SEC/60*10)/10} minutes.</small></p>
+  <button id="a">Both on this page</button><button id="c" class="s">Both here, before the repairs</button><button id="b" class="s">Two computers</button>
+  <p><small>Two computers: open this page on both and press the button on both within 20 seconds. Each then casts by itself.<br>Two games on one page is twice the work for one computer. If it runs well here, a real duel has room to spare.</small></p>`;
+  $('#a').onclick=()=>run('one','after');$('#c').onclick=()=>run('one','before');$('#b').onclick=()=>run('two','after')}
+async function getGame(k){const r=await fetch(PAGES[k]);if(!r.ok)throw Error('could not load '+PAGES[k]);const t=await r.text(),d=new DOMParser().parseFromString(t,'text/html'),el=d.getElementById('wdsrc');if(!el)throw Error('the game was not found in the page');
+  let s=el.textContent.split('__WD_SC_END__').join('</'+'script').split('__WD_SC_BEG__').join('<'+'script').split('__WD_CM__').join('<'+'!--');
+  return s.replace(/env\(\s*safe-area-inset-(top|right|bottom|left)\s*(?:,\s*0(?:px)?\s*)?\)/g,'0px').replace(/wdnet-(\d+)/,'wdnet-$1-lag')}
+// goes into each game before anything else: nothing is saved, the time of every picture is written down
+const PRE=(i,m)=>`<script>(()=>{try{sessionStorage.setItem('wd_opening_seen','1')}catch(e){}const g0=Storage.prototype.getItem;Storage.prototype.getItem=function(k){const v=g0.call(this,k);return v===null&&k==='wd_my_wizard_ward'?'{"name":"Tester"}':v};Storage.prototype.setItem=()=>{};Storage.prototype.removeItem=()=>{};Storage.prototype.clear=()=>{};
+const L=window.__L={js:0,n:0,gaps:[],last:0},r=window.requestAnimationFrame.bind(window);let ts0=-1,acc=0;
+window.requestAnimationFrame=cb=>r(ts=>{if(ts!==ts0){if(ts0>=0){L.js+=acc;L.n++;L.gaps.push(ts-ts0)}acc=0;ts0=ts}const a=performance.now();try{cb(ts)}finally{acc+=performance.now()-a}});
+${m==='one'?`const P=function(){return{on(){},destroy(){},reconnect(){},connect(){return{on(){},close(){},send(){}}},destroyed:false}};Object.defineProperty(window,'Peer',{configurable:true,get:()=>P,set(){}});`:''}
+${m==='one'&&i?`const C=AudioNode.prototype.connect;AudioNode.prototype.connect=function(d){if(d instanceof AudioDestinationNode){const g=this.context.createGain();g.gain.value=0;C.call(g,d);return C.call(this,g)}return C.apply(this,arguments)};`:''}
+})()</`+`script>`;
+// runs inside the game: the player that casts by itself
+const BOT=`(function(i,o){const KEY={R:['ArrowRight'],U:['ArrowUp'],D:['ArrowDown'],L:['ArrowLeft'],C:['KeyC'],RU:['ArrowRight','ArrowUp'],LU:['ArrowLeft','ArrowUp'],DL:['ArrowDown','ArrowLeft'],DR:['ArrowDown','ArrowRight']};
+const LST=['basic','emberdart','stunbolt','aerlift','groundfall','impello','lancet','darkfire'];ARENA.sets[ARENA.active|0].spells=LST.slice(1);
+let r=77+i*131;const R=()=>(r=(r*16807)%2147483647)/2147483647,downs=[],dn=(c,ms)=>{dispatchEvent(new KeyboardEvent('keydown',{code:c,key:c}));downs.push([performance.now()+ms,c])};
+// free spells, on both sides in the same tick, so the fight stays the same for both
+const H=['frozen','stun','petri','dis','pain','mp','lev'],sp=window.WD_SPELLSTEP;window.WD_SPELLSTEP=function(){const x=sp&&sp.apply(this,arguments);if(WD_NET.on&&WD_NET.phase==='live')for(const w of[pl,en]){w.gcd=0;w.cast=0;w.cd={};w.shE=160;if(w.hp<120)w.hp=200;for(const n of H)if(w[n]>0)w[n]=0}return x};
+let q=[],nx=0,mv=0,k_=0,ph=null;const step=()=>{const t=performance.now();for(let j=downs.length-1;j>=0;j--)if(downs[j][0]<=t){dispatchEvent(new KeyboardEvent('keyup',{code:downs[j][1],key:downs[j][1]}));downs.splice(j,1)}
+ if(WD_NET.phase!=='live'||state!=='play')return;const P=window.__PH;if(P!==ph){ph=P;q=[];nx=t}
+ while(q.length&&t>=q[0][0]){for(const k of KEY[q.shift()[1]]||[])dn(k,12);break}
+ if(P&&P[1]&&!q.length&&t>=nx&&(P[2]==='both'||P[2]==='left'&&WD_NET.side===0)){const k=P[3]||LST[(++k_)*3%LST.length];q=S[k].p.map((c,j)=>[t+j*17,c]);nx=Math.max(nx+1000/P[1],t-300)}
+ if(P&&P[1]&&t>mv){mv=t+500+R()*500;dn(R()<.5?'KeyD':'KeyA',300)}};
+setInterval(step,8);
+window.__READ=()=>{const s=WD_NET.st;return{n:WD_NET.n,rb:s.rb,rbT:s.rbT,save:s.saveMs||0,sim:s.simMs,ticks:s.ticks,froz:s.frozenMs||0,rtt:s.rtt,des:s.desync,js:__L.js,f:__L.n,gi:__L.gaps.length,t:performance.now(),ph:WD_NET.phase,m:window.WD_HUB&&WD_HUB.mode}};
+window.__K=0;const f0=window.fire;window.fire=fire=function(w){const x=f0.apply(this,arguments);if(x)window.__K++;return x}})`;
+const wait=ms=>new Promise(r=>setTimeout(r,ms));
+async function until(f,ms,what){const t=performance.now();for(;;){let v=null;try{v=f()}catch(e){}if(v)return v;if(performance.now()-t>ms)throw Error(what);await wait(100)}}
+const say=t=>{$('#p').innerHTML='<p>'+t+'</p>'};
+async function run(m,k){mode=m;which=k;say('Loading the game…');$('#g').style.display='';$('#g').innerHTML='';W=[];
+  try{const src=await getGame(k),N=m==='one'?2:1;
+    for(let i=0;i<N;i++){const d=document.createElement('div');if(N===1){d.className='solo'}const f=document.createElement('iframe'),l=document.createElement('div');l.className='m';f.allow='autoplay';d.append(f,l);$('#g').append(d);
+      f.srcdoc=src.replace(/<head>/i,()=>'<head>'+PRE(i,m));W.push({f,l,get w(){return f.contentWindow}})}
+    if(N===1)$('#p').style.display='none';
+    for(const x of W)await until(()=>x.w.WD_HUB&&x.w.WD_HUB.mode==='home'&&x.w.WD_SPELLBOOK&&!x.w.WD_OPENING,90000,'the game did not open');
+    await wait(1200);W.forEach((x,i)=>{x.w.eval(BOT)(i,{})});
+    if(m==='one'){say('Joining the two players…');
+      // the line between them: every message is held for the time it would take on the way
+      const send=(to,o)=>{const s=JSON.stringify(o),last=to.last||0;let at=performance.now()+LAG+(Math.random()*2-1)*JIT;to.last=at=Math.max(last,at);setTimeout(()=>{const w=to.w;if(w&&w.__netIn)w.__netIn(w.JSON.parse(s))},at-performance.now())};
+      W.forEach((x,i)=>{x.w.__netOut=o=>send(W[1-i],o);x.w.WD_ONLINE.show()});await wait(300);
+      const T=W.map(x=>x.w.WD_ONLINE.relay());await wait(500);T.forEach((t,i)=>t.send(Object.assign(W[i].w.WD_ONLINE._test.hello(),{side:i,name:i?'Right':'Left',code:'LAGAA'+i}),true))}
+    else{const x=W[0];x.l.textContent='Looking for the other computer…';x.w.document.querySelector('#hub .w[data-a=duel]').click()}
+    await until(()=>W.every(x=>x.w.WD_NET.phase==='live'),m==='one'?40000:60000,m==='one'?'the two players did not meet':'The other computer was not found. Open this page on both, press Two computers on both within 20 seconds.');
+    await wait(1500);await measure(m,k)}
+  catch(e){W=[];$('#g').innerHTML='';$('#p').style.display='';start();$('#p').insertAdjacentHTML('afterbegin','<p class="bad"></p>');$('#p .bad').textContent='It stopped: '+e.message}}
+async function measure(m,k){const rows=[];$('#p').style.display=m==='two'?'none':'';
+  const base=W.map(x=>x.w.WD_NET.n);
+  for(let j=0;j<PLAN.length;j++){const P=PLAN[j];
+    // both computers change together: by the duel's own clock, not by the time of day
+    if(m==='two')await until(()=>W[0].w.WD_NET.n>=120+j*SEC*60,SEC*1000+15000,'the duel stood still');
+    for(const x of W)x.w.__PH=P;if(m==='one')say(`<b>${P[0]}</b><br><small>part ${j+1} of ${PLAN.length}. ${k==='before'?'The page before the repairs.':'The repaired page.'} The line is ${LAG} ms each way.</small>`);
+    await wait(700);const a=W.map(x=>[x.w.__READ(),x.w.__K]);const T0=performance.now(),len=(SEC-1)*1000;
+    while(performance.now()-T0<len){await wait(400);W.forEach((x,i)=>{const q=x.w.__READ(),d=q.t-a[i][0].t;x.l.textContent=(m==='two'?P[0]+' · ':'')+Math.round((q.f-a[i][0].f)/d*1000)+' pictures a second · '+(q.rb-a[i][0].rb)+' rewinds'});
+      if(W.some(x=>x.w.WD_NET.phase!=='live'))throw Error('the connection was lost')}
+    rows.push([P,W.map((x,i)=>{const q=x.w.__READ(),p=a[i][0],d=q.t-p.t,F=Math.max(1,q.f-p.f),g=x.w.__L.gaps.slice(p.gi).sort((u,v)=>u-v);
+      return{fps:F/d*1000,late:g.filter(v=>v>25).length/g.length*100,worst:g[g.length-1]||0,speed:(q.n-p.n)/d*1000/60*100,js:(q.js-p.js)/F,online:(q.rbT-p.rbT+(q.save-p.save))/F,rb:(q.rb-p.rb)/d*1000,froz:(q.froz-p.froz)/d*100,casts:(x.w.__K-a[i][1])/d*1000,rtt:q.rtt,des:q.des-p.des}})])}
+  for(const x of W)x.w.__PH=PLAN[0];done(m,k,rows)}
+function done(m,k,rows){results[k]=rows;W=[];$('#g').innerHTML='';$('#g').style.display='none';$('#p').style.display='';
+  const f=(v,n)=>v.toFixed(n||0),mn=(r,p)=>Math.min(...r[1].map(q=>q[p])),mx=(r,p)=>Math.max(...r[1].map(q=>q[p]));
+  const tab=(k,rows)=>`<p><b>${k==='before'?'Before the repairs':'Repaired page'}</b></p><table><tr><th></th><th>pictures a second</th><th>late pictures</th><th>longest</th><th>duel speed</th><th>game's work a picture</th><th>of it online</th><th>waiting</th><th>rewinds a second</th></tr>`+rows.map(r=>`<tr><td>${r[0][0]}</td><td${mn(r,'fps')<50?' class="bad"':''}>${f(mn(r,'fps'))}</td><td>${f(mx(r,'late'))}%</td><td>${f(mx(r,'worst'))} ms</td><td>${f(mn(r,'speed'))}%</td><td>${f(mx(r,'js'),1)} ms</td><td>${f(mx(r,'online'),1)} ms</td><td>${f(mx(r,'froz'),1)}%</td><td>${f(mx(r,'rb'))}</td></tr>`).join('')+'</table>';
+  text='WDLAG1 '+JSON.stringify({m,k,ua:navigator.userAgent.replace(/^Mozilla\/5.0 /,'').slice(0,90),s:[innerWidth,innerHeight,devicePixelRatio],lag:m==='one'?LAG:'real',des:rows.reduce((a,r)=>a+r[1].reduce((b,q)=>b+q.des,0),0),r:rows.map(r=>[r[0][0],...r[1].map(q=>[f(q.fps),f(q.late),f(q.worst),f(q.speed),f(q.js,1),f(q.online,1),f(q.froz,1),f(q.rb),f(q.casts,1),f(q.rtt)].map(Number))])});
+  $('#p').innerHTML=(results.before&&results.after?tab('before',results.before)+tab('after',results.after):tab(k,rows))+`<p><small>The worse of the two players is shown. 60 pictures a second and 100% speed is perfect (more on a faster screen).${rows.some(r=>r[1].some(q=>q.des))?' <span class="bad">The two saw a different fight at some point.</span>':' Both saw the same fight.'}</small></p><textarea readonly></textarea><br><button id="cp">Copy the result</button><button class="s" id="ag">Back</button>`;
+  $('#p textarea').value=text;$('#cp').onclick=()=>{$('#p textarea').select();try{navigator.clipboard.writeText(text)}catch(e){document.execCommand('copy')}$('#cp').textContent='Copied'};$('#ag').onclick=start;window.RESULT=text}
+start()})();
+</script></body></html>
