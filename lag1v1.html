@@ -69,10 +69,11 @@ async function measure(m,k){const rows=[];$('#p').style.display=m==='two'?'none'
     for(const x of W)x.w.__PH=P;if(m==='one')say(`<b>${P[0]}</b><br><small>part ${j+1} of ${PLAN.length}. ${k==='before'?'The page before the repairs.':'The repaired page.'} The line is ${LAG} ms each way.</small>`);
     await wait(700);const a=W.map(x=>[x.w.__READ(),x.w.__K]);const T0=performance.now(),len=(SEC-1)*1000;
     while(performance.now()-T0<len){await wait(400);W.forEach((x,i)=>{const q=x.w.__READ(),d=q.t-a[i][0].t;x.l.textContent=(m==='two'?P[0]+' · ':'')+Math.round((q.f-a[i][0].f)/d*1000)+' pictures a second · '+(q.rb-a[i][0].rb)+' rewinds'});
-      if(W.some(x=>x.w.WD_NET.phase!=='live'))throw Error('the connection was lost')}
+      if(W.some(x=>x.w.WD_NET.phase!=='live')){if(rows.length){done(m,k,rows);return}throw Error('the connection was lost')}}
     rows.push([P,W.map((x,i)=>{const q=x.w.__READ(),p=a[i][0],d=q.t-p.t,F=Math.max(1,q.f-p.f),g=x.w.__L.gaps.slice(p.gi).sort((u,v)=>u-v);
       return{fps:F/d*1000,late:g.filter(v=>v>25).length/g.length*100,worst:g[g.length-1]||0,speed:(q.n-p.n)/d*1000/60*100,js:(q.js-p.js)/F,online:(q.rbT-p.rbT+(q.save-p.save))/F,rb:(q.rb-p.rb)/d*1000,froz:(q.froz-p.froz)/d*100,casts:(x.w.__K-a[i][1])/d*1000,rtt:q.rtt,des:q.des-p.des}})])}
-  for(const x of W)x.w.__PH=PLAN[0];done(m,k,rows)}
+  for(const x of W)x.w.__PH=PLAN[0];if(m==='two'){W[0].l.textContent='Done. Waiting a moment for the other computer.';await wait(5000)}          // the first to finish must not cut the other one off
+  done(m,k,rows)}
 function done(m,k,rows){results[k]=rows;W=[];$('#g').innerHTML='';$('#g').style.display='none';$('#p').style.display='';
   const f=(v,n)=>v.toFixed(n||0),mn=(r,p)=>Math.min(...r[1].map(q=>q[p])),mx=(r,p)=>Math.max(...r[1].map(q=>q[p]));
   const tab=(k,rows)=>`<p><b>${k==='before'?'Before the repairs':'Repaired page'}</b></p><table><tr><th></th><th>pictures a second</th><th>late pictures</th><th>longest</th><th>duel speed</th><th>game's work a picture</th><th>of it online</th><th>waiting</th><th>rewinds a second</th></tr>`+rows.map(r=>`<tr><td>${r[0][0]}</td><td${mn(r,'fps')<50?' class="bad"':''}>${f(mn(r,'fps'))}</td><td>${f(mx(r,'late'))}%</td><td>${f(mx(r,'worst'))} ms</td><td>${f(mn(r,'speed'))}%</td><td>${f(mx(r,'js'),1)} ms</td><td>${f(mx(r,'online'),1)} ms</td><td>${f(mx(r,'froz'),1)}%</td><td>${f(mx(r,'rb'))}</td></tr>`).join('')+'</table>';
