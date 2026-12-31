@@ -15366,7 +15366,7 @@ function drawWiz(w,mir){
   const parts=[];
   const fwd=J.HF,CF=J.CF,CR=J.CR;
   // boots
-  for(const f of[J.fL,J.fR]){const q=P(f),kq=P(add(f,v3(0,8*SS,0)));const boot_=()=>{if(!q.v)return;limb(kq.X,kq.Y,q.X,q.Y,3.6*SS*q.k,3*SS*q.k,C.shoe||'#1b1417');if(C.fit&&C.fit.boots){const bq=P(add(f,v3(0,15*SS,0)));limb(bq.X,bq.Y,q.X,q.Y,4.4*SS*q.k,4*SS*q.k,C.fit.boots,'rgba(0,0,0,.4)');g.strokeStyle=C.fit.buckle||'#9a8a62';g.lineWidth=Math.max(.8,1.2*q.k);g.beginPath();g.moveTo(bq.X-4*q.k,bq.Y+2*q.k);g.lineTo(bq.X+4*q.k,bq.Y+2*q.k);g.stroke()}const tq=P(add(f,mul(fwd,(6)*SS)));g.fillStyle=(C.sole||'#0c0a0a');g.beginPath();g.ellipse((q.X+tq.X)/2,q.Y+.5*SS*q.k,Math.max(5.5*SS*q.k,Math.abs(tq.X-q.X)/2+3*SS*q.k),3.2*SS*q.k,0,0,6.28);g.fill()},out_=window.__studio?1:window.WD_HUBFILM?WD_HUBFILM.a():0;if(out_<=0){parts.push({d:q.z+1,f:boot_});continue}
+  for(const f of[J.fL,J.fR]){const q=P(f),kq=P(add(f,v3(0,8*SS,0)));const boot_=()=>{if(!q.v)return;if(!(LITE.on&&C.fit&&C.fit.boots))limb(kq.X,kq.Y,q.X,q.Y,3.6*SS*q.k,3*SS*q.k,C.shoe||'#1b1417');if(C.fit&&C.fit.boots){const bq=P(add(f,v3(0,15*SS,0)));limb(bq.X,bq.Y,q.X,q.Y,4.4*SS*q.k,4*SS*q.k,C.fit.boots,'rgba(0,0,0,.4)');g.strokeStyle=C.fit.buckle||'#9a8a62';g.lineWidth=Math.max(.8,1.2*q.k);g.beginPath();g.moveTo(bq.X-4*q.k,bq.Y+2*q.k);g.lineTo(bq.X+4*q.k,bq.Y+2*q.k);g.stroke()}const tq=P(add(f,mul(fwd,(6)*SS)));g.fillStyle=(C.sole||'#0c0a0a');g.beginPath();g.ellipse((q.X+tq.X)/2,q.Y+.5*SS*q.k,Math.max(5.5*SS*q.k,Math.abs(tq.X-q.X)/2+3*SS*q.k),3.2*SS*q.k,0,0,6.28);g.fill()},out_=window.__studio?1:window.WD_HUBFILM?WD_HUBFILM.a():0;if(out_<=0){parts.push({d:q.z+1,f:boot_});continue}
     const pz_=P(J.pe).z,rx_=p=>{const n=P(p),t=P(add(p,mul(fwd,6*SS)));return Math.max(5.5*SS*n.k,Math.abs(t.X-n.X)/2+3*SS*n.k)},gap_=P(J.fR).X-P(J.fL).X,sg_=Math.sign(P(J.hipR).X-P(J.hipL).X)||1,dx_=(f===J.fR?1:-1)*sg_*Math.max(0,Math.min(17*SS*q.k,rx_(J.fL)+rx_(J.fR))-gap_*sg_)/2*Math.min(1,out_);
     parts.push({d:Math.max(q.z+1,pz_+.9),f:()=>{g.save();g.translate(dx_,0);boot_();g.restore()}});
     parts.push({d:pz_+.3-(q.z<P(f===J.fR?J.fL:J.fR).z?.1:0),f:()=>{if(!q.v)return;const tq=P(add(f,mul(fwd,6*SS)));g.save();g.translate(dx_,0);g.beginPath();g.ellipse((q.X+tq.X)/2,q.Y+.5*SS*q.k,rx_(f),3.2*SS*q.k,0,0,6.28);g.clip();boot_();g.restore()}})}
@@ -15666,7 +15666,7 @@ addEventListener('resize',()=>{HUDXT_=0});
 // the bars' own hand: a dark glass track with a hairline, a fill with a little light along its top, a bright edge where it ends, small notches at the quarters
 function barTrack(x,y,w,h){g.fillStyle='rgba(8,11,18,.55)';g.fillRect(x,y,w,h);g.strokeStyle='rgba(236,233,226,.26)';g.lineWidth=1;g.strokeRect(x-.5,y-.5,w+1,h+1)}
 function barFill(x,y,w,h,c){if(w<.5)return;g.fillStyle=c;g.fillRect(x,y,w,h);g.fillStyle='rgba(255,255,255,.2)';g.fillRect(x,y,w,Math.max(1,h*.16));g.fillStyle='rgba(0,0,0,.17)';g.fillRect(x,y+h*.62,w,h*.38)}
-function barTicks(x,y,w,h){g.fillStyle='rgba(8,11,18,.7)';for(let q=1;q<4;q++)g.fillRect(Math.round(x+w*q/4)-1,y+h*.55,2,h*.45)}
+function barTicks(x,y,w,h){g.fillStyle='rgba(8,11,18,.7)';if(LITE.on){g.beginPath();for(let q=1;q<4;q++)g.rect(Math.round(x+w*q/4)-1,y+h*.55,2,h*.45);g.fill();return}for(let q=1;q<4;q++)g.fillRect(Math.round(x+w*q/4)-1,y+h*.55,2,h*.45)}
 function drawHP(t){const NW=FE.NW,W2=[A,G,BM].slice(0,NW),mh=W2.map((w,i)=>Math.max(1,FE.WT[i][0][WF.hp]));
   const NM=(SIDE_ON&&window.SIDENAMES)?window.SIDENAMES.concat(['']):[CAST&&CAST[0]?A.label:'Dravenmoor',CAST&&CAST[1]?G.label:'Eldric Vale','The Battle Mage'];
   const hpAt=(i,tt)=>wAt(i,Math.max(0,tt))[WF.hp];
@@ -15684,7 +15684,7 @@ function drawHP(t){const NW=FE.NW,W2=[A,G,BM].slice(0,NW),mh=W2.map((w,i)=>Math.
     else if(NW<=2||row===0||!right){g.font='13px Georgia,serif';g.fillStyle='#e9e2cf';g.textAlign=right?'right':'left';
       menuName(NM[i].toUpperCase(),right?x+bw:x,yy+bh+(SIDE_ON?27:19),12,right)}});
   g.textAlign='left'}
-const LITE=window.WD_LITE=Object.assign({on:(()=>{try{return matchMedia('(pointer:coarse)').matches}catch(e){return false}})(),names:true,grass:true,keep:false,grade:true,light:true,parts:true},window.WD_LITE||{});
+const LITE=window.WD_LITE=Object.assign({on:(()=>{try{return matchMedia('(pointer:coarse)').matches}catch(e){return false}})(),names:true,grass:true,keep:false,rows:true,rest:true,grade:true,light:true,parts:true},window.WD_LITE||{});
 const NAMEP=new Map();
 // PARTS: a head and a wand are drawn from 8 to 50 small shapes, the same ones picture after picture. Drawn once, twice as large, they are laid down as one picture, turned and moved as before.
 // Safe by its own check: before a part is kept, its drawing is listed at three moments. If the lists differ (it moves by itself), or it uses light, shadow or a place of its own, it is never kept.
@@ -16058,6 +16058,28 @@ function field(hy){
   for(let r=0;r<FL.length;r++){fieldLayer(r,FL[r][0],D,eye);
     if(r===1){const M=g.createLinearGradient(0,hy-34,0,hy+44);M.addColorStop(0,'rgba(142,148,154,0)');M.addColorStop(.42,'rgba(142,148,154,.42)');M.addColorStop(1,'rgba(142,148,154,0)');g.globalAlpha=1;g.fillStyle=M;g.fillRect(0,hy-34,FW,78)}}          // mist where the field meets the sky, so the horizon is never a ruled line
   g.restore()}
+const ROWS=window.WD_ROWS={s:[],pic:-1,left:0,made:0,kept:0,plain:0,err:.35,n:[]};
+// true when row r could be laid down from its kept picture (made anew first when it has to be)
+function rowKept(r,z,h,w,step,k,m0,paint){
+  const a=m0.a,hd=h*a;if(hd>48||hd<1)return false;
+  const at=X=>{const q=prj(v3(X,0,z));return q.v?[q.X*a+m0.e,q.Y*a+m0.f]:null},A3=S=>[S.w0,(S.w0+S.w1)/2,S.w1].map(at);
+  if(ROWS.pic!==WPART.pic){ROWS.pic=WPART.pic;ROWS.left=70}
+  const now=performance.now();let S=ROWS.s[r];if(!S)S=ROWS.s[r]={c:null,at:-1e9};if(now-S.at>700)S.k=0;S.at=now;
+  const pad=60,W=cv.width+pad*2;let s=1,x=-pad,sl=0,y=0,must=true,err=9;
+  if(S.k&&S.W===W&&S.a===a&&S.v===FIELD.wind){          // where three of its places are now, against where they were painted: moved, larger, leaning. What is left over must stay under a third of a pixel
+    const q=A3(S),o=S.q;if(q[0]&&q[1]&&q[2]){s=(q[2][0]-q[0][0])/(o[2][0]-o[0][0]);x=q[0][0]-(o[0][0]+pad)*s;sl=(q[2][1]-q[0][1]-(o[2][1]-o[0][1])*s)/((o[2][0]-o[0][0])*s);y=q[0][1]-(o[0][1]-S.oy)*s-sl*(q[0][0]-x);
+      const rx=q[1][0]-((o[1][0]+pad)*s+x),ry=q[1][1]-((o[1][1]-S.oy)*s+y+sl*(q[1][0]-x));
+      must=Math.abs(rx)>.4||Math.abs(ry)>.3||Math.abs(s-1)>.015||Math.abs(sl)>.02||x>0||x+W*s<cv.width||Math.abs(hd/s-S.h)>.5;
+      err=(Math.abs(T_-S.t)*.24+Math.abs(q[1][0]-o[1][0])/cv.width*1.2)*FIELD.wind*hd}}
+  if(must||err>ROWS.err&&(ROWS.left>0||err>ROWS.err*2)){
+    S.w0=CM.p.x-FW*.45/k;S.w1=CM.p.x+FW*.45/k;const q=A3(S);if(!q[0]||!q[1]||!q[2]){S.k=0;return false}
+    const lean=Math.abs(q[2][1]-q[0][1])*.75,y1=Math.min(q[0][1],q[2][1]),y2=Math.max(q[0][1],q[2][1]),top=Math.floor(y1-lean-hd*1.4)-2,H=Math.ceil(y2+lean+hd*.06)+3-top;
+    if(!S.c){S.c=document.createElement('canvas');S.g=S.c.getContext('2d')}
+    if(S.c.width!==W||S.c.height<H||S.c.height>H*2+8){S.c.width=W;S.c.height=Math.ceil(H*1.2)}
+    ST0.call(S.g,1,0,0,1,0,0);S.g.clearRect(0,0,W,S.c.height);S.g.imageSmoothingEnabled=true;
+    const n=paint(S.g,pad+m0.e,m0.f-top,pad/a);ROWS.left-=n;ROWS.made++;ROWS.n[r]=(ROWS.n[r]||0)+n;
+    S.k=k;S.W=W;S.a=a;S.h=hd;S.t=T_;S.q=q;S.oy=top;S.H=H;S.v=FIELD.wind;s=1;x=-pad;y=top;sl=0}
+  ROWS.kept++;ST0.call(g,s,sl*s,0,s,x,y);g.drawImage(S.c,0,0,W,S.H,0,0,W,S.H);ST0.call(g,m0.a,0,0,m0.d,m0.e,m0.f);return true}
 function fieldLayer(r,z,D,eye){const cz=D+z;if(cz<70)return;const k=CM.foc/cz,H0=FL[r][1],q=prj(v3(CM.p.x,0,z));if(!q.v||q.Y-H0*k*1.4>FH)return;
   // in front the grass stays under the line of the feet
   const H=z>0?H0:Math.min(H0,eye*-z/D*.95+2.5),h=H*k/.86,w=H0*k/.86*FCW/FCH*(z>800?1.8:z>0?1.25:1.5),step=w*.5/k,x0=CM.p.x-(FW/2+w)/k,i0=Math.floor(x0/step),i1=Math.ceil((CM.p.x+(FW/2+w)/k)/step),d=clamp(z/2300,0,1);
@@ -16065,6 +16087,11 @@ function fieldLayer(r,z,D,eye){const cz=D+z;if(cz<70)return;const k=CM.foc/cz,H0
   // in front each layer goes on down to the edge of the picture in its own tone, so no row ever ends in a ruled line (tall screens see far below the last one)
   if(z<0){const l=prj(v3(CM.p.x-200,0,z)),e=prj(v3(CM.p.x+200,0,z));if(l.v&&e.v&&l.X!==e.X){const m=(e.Y-l.Y)/(e.X-l.X),y=X=>l.Y+(X-l.X)*m+h*.04-Math.max(1.5,h*.1);g.fillStyle='rgb('+FL[r][2]+')';g.beginPath();g.moveTo(0,y(0));g.lineTo(FW,y(FW));g.lineTo(FW,FH+2);g.lineTo(0,FH+2);g.closePath();g.fill()}}
   const B=LITE.on&&LITE.grass?g.getTransform():null,FAST=B&&!B.b&&!B.c;
+  const clumps=(X,ex,fy,more)=>{const q_=Math.ceil(more/k/step);for(let i=i0-q_;i<=i1+q_;i++){const n=Math.imul(i*2+r*31+7,2654435761)>>>8,wx=(i+(n%97)/97*.35)*step,p=prj(v3(wx,0,z));if(!p.v)continue;
+    const wd=fieldWind(p.X/FW,1-d,T_)*.15*FIELD.wind,m=z>200?.62+.62*Math.pow(.5+.3*Math.sin(wx*.0043+r*1.9)+.2*Math.sin(wx*.0131+r*3.1),1.5)+((n>>7)%64)/64*.1:.86+((n>>7)%64)/64*.24;
+    ST0.call(X,B.a,0,-wd*B.a,B.d,p.X*B.a+ex,(p.Y+h*.04)*B.d+fy);X.drawImage(FATLAS,(n%FSH)*FCW+2,r*FCH+3,FCW-4,FCH-4,-w/2,-h*m,w,h*m)}return i1-i0+1+2*q_};
+  if(FAST&&LITE.rows&&SIDE_ON&&!window.__studio&&g.globalAlpha===1&&WD_HUBFILM.a()<=0&&rowKept(r,z,h,w,step,k,B,clumps))return;
+  ROWS.plain++;
   for(let i=i0;i<=i1;i++){const n=Math.imul(i*2+r*31+7,2654435761)>>>8,wx=(i+(n%97)/97*.35)*step,p=prj(v3(wx,0,z));if(!p.v)continue;
     // the field grows in long drifts: here it stands up against the sky, there it lies low
     const wd=fieldWind(p.X/FW,1-d,T_)*.15*FIELD.wind,m=z>200?.62+.62*Math.pow(.5+.3*Math.sin(wx*.0043+r*1.9)+.2*Math.sin(wx*.0131+r*3.1),1.5)+((n>>7)%64)/64*.1:.86+((n>>7)%64)/64*.24;
@@ -18368,7 +18395,7 @@ let SZK='';function sizeToFilm(){const c=app.canvas,r=cv.getBoundingClientRect()
 FX.flags={fire:true,shocks:false};
 FX.refit=w=>{FW=w;if(!app||!app.renderer)return;app.renderer.resize(FW,FH);filmSprite.width=FW;dispRT.resize(FW,FH);{const a=L.bloomRT,b=L.blurRT;L.bloomRT=PIXI.RenderTexture.create({width:FW,height:FH,resolution:.5});L.blurRT=PIXI.RenderTexture.create({width:FW/4,height:FH/4,resolution:1});L.blurS.texture=L.bloomRT;L.bloom.texture=L.blurRT;a.destroy(true);b.destroy(true)}cvW=0;SZK=''};
 FX.overlay=true;FX.copying=null;FX.clear=false;          // Zzey: overlay mode on (no per-frame copy of the duel)
-function emptyG(c){try{return!!(c.context&&c.context.instructions&&c.context.instructions.length===0&&!(c.children&&c.children.length))}catch(e){return false}}
+function emptyG(c){try{if(window.WD_LITE&&WD_LITE.on&&WD_LITE.rest&&c.constructor===PIXI.Container&&!anyVis(c))return true;return!!(c.context&&c.context.instructions&&c.context.instructions.length===0&&!(c.children&&c.children.length))}catch(e){return false}}
 function anyVis(C){const a=C.children;for(let i=0;i<a.length;i++){const c=a[i];if(c.visible&&c.renderable!==false&&c.alpha>.005&&!emptyG(c))return true}return false}
 // the air bends in a small circle: the picture there is taken aside and put back in rings, each moved as far as the old filter moved it
 let BC=null,BG=null;function bend(){const k=cv.width/FW,ST=CanvasRenderingContext2D.prototype.setTransform;
