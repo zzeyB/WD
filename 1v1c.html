@@ -6087,7 +6087,7 @@ function bombBlast(z){
     ATK=w;
     let n=Math.round(22*(1-dx/z.r*.5));
     n+=fireStatus(t,w,'blastrune',2,3,true);
-    t.push=(t.x>=x?1:-1)*620;cc(t,'stun',.3);
+    t.push=(Math.sign(t.x-w.x)||(t.x>(ARX0+ARX1)/2?-1:1))*620;cc(t,'stun',.3);
     txt(t.x,fy(t)-130,'BLASTED','#ffb347');
     dmg(t,n);ATK=null
   }
@@ -21402,7 +21402,7 @@ __WD_SC_BEG__>// WD_NET: online duels with rollback netcode (GGPO style).
 // Needs: WD_SNAP (state save/restore), the recorder hook FE_REC.net, the film hooks (liveConsume / liveRewind), a transport.
 (function(){
 'use strict';
-const VER='wdnet-26';          /* the hub page meets only itself */
+const VER='wdnet-27';          /* the hub page meets only itself */
 const CFG={D:2,MAXRB:14,HASHN:60,SENDN:16,PINGMS:500,LOSTMS:6000};
 try{const q=/[?&]delay=(\d)/.exec(location.search);if(q){CFG.D=+q[1];CFG.fixedD=true}}catch(e){}
 // ---- the state the duel lives in (see WD_SNAP). Candidate roots are every top-level name of the duel's own files;
