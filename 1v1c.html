@@ -8524,6 +8524,16 @@ const SND=(()=>{
     maledictus(){smp('dg1',{v:.14,a:.2,d:1.8});smp('gs',{v:.08,a:.2,d:1.6,r:.6});note('ps1',N_.D4,{v:.05,a:.3,d:1.6,lp:1600});note('ps1',311.1,{v:.04,a:.3,d:1.6,lp:1600});smp('th2',{v:.14,at:.5,off:.36,d:1.2})},
     shockburst(){smp('ex',{v:.14,r:1.2});smp('wn2',{v:.2,a:.01,d:.4,r:.8});smp('bd2',{v:.18})},
     shockburstdown(){smp('ex',{v:.16,r:1});smp('wn2',{v:.2,a:.01,d:.45,r:1.3,r2:.6});smp('bd3',{v:.2})},
+    // Burst: a furnace door thrown open - one hard breath of fire, close
+    burst(){tick(.06);smp('fi1',{v:.3,a:.008,d:.6,r:1.05,off:.35});smp('fi2',{v:.16,r:.75});smp('wn2',{v:.12,a:.01,d:.3,r:.7,lp:3500});smp('bd1',{v:.14,r:.9})},
+    // Barrier: a stone set down in front of you, and one warm glass note that stays
+    barrier(){tick(.06);smp('gs',{v:.07,r:.5,d:.3});smp('ld1',{v:.2,r:.8,at:.06});smp('tp2',{v:.1,r:.75,at:.06,d:.5});note('glA',N_.A4,{v:.07,a:.05,at:.06,d:.9})},
+    // Iron Skin: armour closing - two plates, then the metal hums
+    ironskin(){tick(.06);smp('ld2',{v:.16,r:.8});smp('ld2',{v:.18,r:.62,at:.09});smp('dg2',{v:.13,r:.8,at:.09,d:1.1});smp('gs',{v:.05,r:.8,at:.04,d:.4})},
+    // Rage: two heartbeats and a growl
+    rage(){tick(.06);smp('bd1',{v:.26,r:.8,d:.25});smp('bd1',{v:.2,r:.72,at:.2,d:.35});smp('br',{v:.16,r:.55,a:.03,d:.8});note('ps1',N_.D4/2,{v:.12,a:.04,d:.8,lp:1500});smp('fi1',{v:.08,a:.1,d:.7,r:.6})},
+    // Thunderstrike, the mark: thunder far away and a crackle that climbs. It says 'move'
+    thunder(){tick(.06);smp('th2',{v:.12,off:.36,d:.9,lp:900});smp('rt2',{v:.07,r:.8,r2:1.7,a:.25,d:.85,hp:900})},
     mortex(){smp('th1',{v:.22,d:1.4});smp('sl2',{v:.16});smp('br',{v:.12,r:.6,d:.8});smp('bd3',{v:.2})}
   };
   const IMP={
@@ -8540,7 +8550,13 @@ const SND=(()=>{
     aquaburst(){smp('spl',{v:.18});smp('sea',{v:.08,a:.02,d:.45,r:1.25,off:.8})},
     razdemaree(){smp('sea',{v:.24,a:.02,d:1.3,r:.8,off:.7});smp('spl',{v:.2,r:.7});smp('tp1',{v:.12})},
     gashcurse(){smp('sl1',{v:.08,r:.8});smp('gs',{v:.07,d:.5,r:.6});smp('dg2',{v:.06,r:.8,d:.5})},
-    thincut(){smp('sl1',{v:.09,r:1.5})}
+    thincut(){smp('sl1',{v:.09,r:1.5})},
+    // Thunderstrike comes down: the crack, whether it hits you or not
+    thunder(){smp('sl2',{v:.18});smp('th1',{v:.24,d:1.1});smp('rt2',{v:.08,d:.3,hp:1200});duck(.3)},
+    // Holdfast: a shoe stuck in syrup - a thick wet slap and a dull stop
+    holdfast(){smp('spl',{v:.24,r:.5,lp:2600});smp('wd4',{v:.16,r:.6});smp('ld1',{v:.12,r:.7,at:.05})},
+    // Jelly-Legs: four wooden notes that wobble
+    jellylegs(){[N_.D5,N_.G4,N_.C5,N_.F4].forEach((f,i)=>note('kb1',f,{v:.13,at:i*.075,d:.3}));smp('spl',{v:.07,r:1.2})}
   };
   const N2={
     click(){smp(['wd1','wd2','wd3'],{v:.1,r:1.15})},
@@ -8942,6 +8958,7 @@ const SND=(()=>{
           case'charge':if(p.k&&p.d>=.3)N2.windup(p.k,p.d);break;
           case'fire':N2.cast(p.k||'basic');break;
           case'stone':if(p.dmg){if(p.s===0)N2.hurt(p.n||5,p.k||lastK[1]);else N2.hit(p.n||5,p.k||lastK[0])}else CAST.stonebind();break;
+          case'land':if(p.k==='thunder')IMP.thunder();else if(p.s===0)N2.hurt(5,p.k);else N2.hit(5,p.k);break;
           case'shield':N2.block();break;
           case'deflect':N2.flick();break;
           case'perfect':N2.perfect();break;
@@ -14025,6 +14042,7 @@ let RNG=null,REC2=null,TICK=0,ON=false;
 const W=w=>w===pl?0:(window.FOE3&&FOE3.length?FOE3.indexOf(w)+1:1);
 const ev=(type,o)=>{if(ON)REC2.ev.push(Object.assign({t:TICK,type},o))};
 // ---- hooks: every function below is the game's own; the wrapper only writes a line in the record
+let HK=null;const by=(k,fn)=>{const q=HK;HK=k;try{return fn()}finally{HK=q}};          // whose damage this is, for the sound
 const wrap=(name,fn)=>{const f0=window[name];window[name]=function(){return fn(f0,this,arguments)}};
 wrap('fire',(f0,th,a)=>{const w=a[0],k=a[1],r=f0.apply(th,a);if(ON&&w.ck===k&&w.ct===0)ev('cast',{w:W(w),k,rel:+w.rel.toFixed(3),cdur:+w.cdur.toFixed(3)});return r});
 wrap('release',(f0,th,a)=>{const w=a[0],k=a[1],n0=P.length;const r=f0.apply(th,a);const nw=P.slice(n0).map(p=>{p._id=p._id||++PID;return p._id});ev('release',{w:W(w),k,p:nw,x:+w.x.toFixed(1)});return r});
@@ -14034,8 +14052,9 @@ wrap('dmg',(f0,th,a)=>{const t=a[0];
     if(DIR.close&&t.hp-n<=0&&o.hp>45)n=Math.max(0,t.hp-4-RNG()*6);                                // nobody falls while the other is still healthy
     if(DIR.winner&&t===pl&&t.hp-n<=0)n=Math.max(0,t.hp-2-RNG()*3);                                // the brown-suited wizard is never the one to fall
     a[1]=n}
-  const n=a[1];const h0=t.hp;const r=f0.apply(th,a);if(t.hp<h0)ev('dmg',{w:W(t),n:+(h0-t.hp).toFixed(1),hp:+t.hp.toFixed(1)});return r});
-wrap('hit',(f0,th,a)=>{const p=a[0],t=a[1];ev('hit',{p:p._id,k:p.k,w:W(t),x:+p.x.toFixed(1)});return f0.apply(th,a)});
+  const n=a[1];const h0=t.hp;const r=f0.apply(th,a);if(t.hp<h0){const o={w:W(t),n:+(h0-t.hp).toFixed(1),hp:+t.hp.toFixed(1)};if(HK)o.k=HK;ev('dmg',o)}return r});
+wrap('hit',(f0,th,a)=>{const p=a[0],t=a[1];ev('hit',{p:p._id,k:p.k,w:W(t),x:+p.x.toFixed(1)});return by(p.k,()=>f0.apply(th,a))});
+wrap('bombBlast',(f0,th,a)=>by('pyrebolt',()=>f0.apply(th,a)));
 wrap('clashResolve',(f0,th,a)=>{const A_=a[0],B_=a[1],x=+((A_.x+B_.x)/2).toFixed(1),r=f0.apply(th,a);ev('clash',{a:A_._id,b:B_._id,ka:A_.k,kb:B_.k,x,res:A_.dead&&B_.dead?'cancel':A_.dead?'b':'a'});return r});
 wrap('fireClash',(f0,th,a)=>{const A_=a[0],B_=a[1],x=+((A_.x+B_.x)/2).toFixed(1),r=f0.apply(th,a);if(r)ev('clash',{a:A_._id,b:B_._id,ka:A_.k,kb:B_.k,x,res:A_.dead&&B_.dead?'cancel':A_.dead?'b':'a',fx:(WATERK.includes(A_.k)||WATERK.includes(B_.k))?'steam':A_.dead&&B_.dead?'merge':''});return r});
 wrap('dashStart',(f0,th,a)=>{const w=a[0],r=f0.apply(th,a);ev('dash',{w:W(w),dir:a[2]});return r});
@@ -14098,7 +14117,7 @@ function liveTick(){
   REC2.ticks.push({w:[snapW(pl),snapW(en)],p:snapP(),z:FZ.length?snapZ():0,u:0});TICK++;
   if(!REC2.end&&(pl.hp<=0||en.hp<=0)){REC2.end=TICK;REC2.win=pl.hp>0?0:1;REC2.hp=[pl.hp,en.hp]}
   return REC2.ticks.length-1}
-window.FE_REC={liveEnd:()=>{ON=false},record,summary,metrics,liveBegin,liveTick,VKIT,tick:()=>TICK};
+window.FE_REC={by,own:(w,k)=>ev('own',{w:W(w),k}),land:(w,k)=>ev('land',{w:W(w),k}),liveEnd:()=>{ON=false},record,summary,metrics,liveBegin,liveTick,VKIT,tick:()=>TICK};
 // WD_NET (online): rollback rewinds the record - tick counter, spell ids, written ticks and events
 window.FE_REC.net={get:()=>[TICK,PID],set:(t,p)=>{TICK=t;PID=p;if(REC2){if(REC2.ticks.length>t)REC2.ticks.length=t;REC2.ev=REC2.ev.filter(e=>e.t<t);if(REC2.end&&REC2.end>t){delete REC2.end;delete REC2.win;delete REC2.hp}}},rec:()=>REC2};
 // a survey page records one fight as the page finishes loading, exactly like the film page does: no frame of the game's menu runs first
@@ -16496,7 +16515,9 @@ function liveEvent0(e,tNow){const t=e.t/TPS,w=e.w===0?A:e.w===1?G:null;
     else if(e.k==='dispel')ev(t,()=>{const c=chestOf(w);ring(c,null,'255,255,255',4,60,.4);burst(c,30,160,'255,255,255',.5,1.4,null,1,0,'mote');snd('freeze',{k:'dispel',s:e.w})});
     else if(S[e.k]&&S[e.k].ult)ev(t,()=>{flash(.3,'150,160,255');shake(8);snd('thunder');ring(chestOf(w),null,'170,180,255',8,140,.6)});
     else ev(t,()=>{const v=spv(e.k),hv=['lancet','gashcurse','groundfall','darkfire'].includes(e.k);const tp=w.J.tip||chestOf(w);burst(tp,hv?18:8,hv?180:120,v.sp,.22,hv?2:1.4,null,1);if(hv){ring(tp,null,v.c,2,22,.18);flash(.06,v.c)}snd('fire',{type:e.k==='lancet'?'bw':e.k==='gashcurse'?'green':e.k==='groundfall'?'blue':'red',k:e.k,s:e.w})})}
-  else if(e.type==='dmg'&&w){const m=clamp(e.n/14,.4,1.6);if(window.WD_HITSTOP!==false&&!(window.WD_NET&&WD_NET.on)&&!LV.over){const hs_=Math.min(120,25+3*(e.n||0));LV.hsUntil=Math.max(LV.hsUntil||0,(window.WD_FRAMENOW||performance.now())+hs_);LV.hsLast=hs_}ev(t,()=>{react(w,T_,m);const c=chestOf(w);burst(c,24+e.n*2,220,'255,235,210',.35,2);flash(.08+m*.06,'255,240,220');shake(3+m*4);snd('stone',{dmg:1,n:e.n,k:e.k||e.sp,s:e.w})})}
+  else if(e.type==='dmg'&&w){const m=clamp(e.n/14,.4,1.6);const stop_=window.WD_HITSTOP!==false&&!(window.WD_NET&&WD_NET.on)&&!LV.over;ev(t,()=>{if(stop_){const hs_=Math.min(120,25+3*(e.n||0));LV.hsUntil=Math.max(LV.hsUntil||0,(window.WD_FRAMENOW||performance.now())+hs_);LV.hsLast=hs_}react(w,T_-(stop_?.06:0),m);const c=chestOf(w);burst(c,24+e.n*2,220,'255,235,210',.35,2);flash(.08+m*.06,'255,240,220');shake(3+m*4);snd('stone',{dmg:1,n:e.n,k:e.k||e.sp,s:e.w})})}
+  else if(e.type==='own'&&w)ev(t,()=>snd('fire',{type:'red',k:e.k,s:e.w}));
+  else if(e.type==='land'&&w)ev(t,()=>snd('land',{k:e.k,s:e.w}));
   else if(e.type==='wall'&&w){ev(t,()=>{const c=chestOf(w);burst(c,40,260,'255,200,150',.4,2);smoke(v3(c.x,10,c.z),12,'120,110,96',1.4,22,10);shake(12);snd('boom');snd('stone')});liveRate(t,.4,.3)}
   else if(e.type==='ult'){liveRate(t,.35,1.1);if(e.k==='tempest'){mood(t,'night');mood(t+1.2,'storm','io');LV.storm=t;STORM.push([t,1e9]);MOODK=moodKeys.slice().sort((a,b)=>a[0]-b[0]);MOODK.push([1e9,MOODK[MOODK.length-1][1]])}}
   else if(e.type==='perfect'&&w){liveRate(t,.3,.45);ev(t,()=>{snd('perfect',{s:e.w});if(window.WD_HITSTOP!==false&&!(window.WD_NET&&WD_NET.on)&&!LV.over)LV.hsUntil=Math.max(LV.hsUntil||0,(window.WD_FRAMENOW||performance.now())+90);if(window.STUDIO_FX&&STUDIO_FX.active&&STUDIO_FX.def)return;const tp=w.J.tip||chestOf(w);ring(tp,null,'255,240,170',3,VFXON?22:60,VFXON?.18:.45);burst(tp,VFXON?16:40,240,'255,236,160',.5,2);flash(.18,'255,240,180');snd('deflect',{s:e.w});snd('freeze',{pf:1})})}
@@ -19073,7 +19094,7 @@ __WD_SC_END__>__WD_SC_BEG__>
 // ARENA UI A4 (Claude, Arena Design Doc) - a clean duel screen. Draws nothing into the fight and changes no rule.
 //   - The Film Studio's lab bar, the WHY button and the bots' WHY log are hidden during a duel. H shows or hides them
 //     (their keyboard shortcuts keep working while hidden).
-//   - M62: the seven spell cards are gone. You cast from memory; the arrows are in the Spellbook.
+//   - M62: no spell cards in the hub's Duel, you cast from memory. Every other duel shows your spells and their arrows (WD_SHOWKIT below).
 // Delete this block to get the old screen back.
 // =====================================================================================================================
 (function(){
@@ -19086,7 +19107,55 @@ document.head.appendChild(css);
 const tagWhy=()=>{for(const b of document.querySelectorAll('body > button'))if(b.textContent.trim()==='WHY')b.classList.add('wd-whybtn')};
 let clean=true;document.body.classList.add('wd-clean');
 addEventListener('keydown',e=>{if(e.code==='KeyH'&&!e.repeat&&!(e.target&&/INPUT|TEXTAREA|SELECT/.test(e.target.tagName))){clean=!clean;document.body.classList.toggle('wd-clean',clean)}});
-WD_SCHED.add('kit-bar',{owner:'ui',scenes:['fight'],tail:true,fn:()=>{try{tagWhy()}catch(e){}}});          // M62: no spell cards in a duel; every spell's arrows are in the Spellbook
+// SHOW YOUR SPELLS (1 Jan 2027, zzey: "all other modes have spells hud visible so people can train with their kits"). Your kit and its arrows, in every duel
+// that is not the hub's Duel: bot ladder, a friend, Local 1v1. Only words and arrows, under your own bars: nothing here is a button and no touch lands on it.
+//   an arrow you have pressed lights up in every spell it can still become; a spell you cast shines for a moment; one you have no energy for is faint.
+// On / Off: Settings > Spells, show in training. Reads the duel, changes nothing in it.
+const KEY_='wd_show_spells',KIT=window.WD_SHOWKIT={on:true,set(v){KIT.on=!!v;try{localStorage.setItem(KEY_,v?'1':'0')}catch(e){}},
+  // the competitive duel: the hub's own Duel, against a person or the bot that steps in. A friend's duel also starts at the hub, but not by searching
+  ranked:()=>!!(window.WD_HUB&&WD_HUB.on)&&!(window.WD_NET&&WD_NET.on&&window.WD_ONLINE&&!WD_ONLINE.open)};
+try{KIT.on=localStorage.getItem(KEY_)!=='0'}catch(e){}
+const kc=document.createElement('style');kc.textContent=`
+.wdkit{position:fixed;z-index:9050;display:flex;visibility:hidden;opacity:0;pointer-events:none;white-space:nowrap;color:#f4efdf;transform-origin:0 0;
+ font:500 9.5px/1 "Avenir Next",Avenir,Futura,"Gill Sans","Segoe UI","Helvetica Neue",Arial,sans-serif;letter-spacing:.07em;text-transform:uppercase;text-shadow:0 1px 3px rgba(0,0,0,.75);-webkit-font-smoothing:antialiased;user-select:none;-webkit-user-select:none}
+.wdkit.on{visibility:visible;opacity:1;transition:opacity .4s ease}
+.wdkit>div{margin-right:17px;opacity:.82;transition:opacity .2s ease}.wdkit div:last-child{margin-right:0}
+.wdkit div.no{opacity:.36}.wdkit div.may,.wdkit div.hit{opacity:1}
+.wdkit p{margin:0 0 4px -2px;height:15px;display:flex;gap:1px}
+.wdkit svg{width:15px;height:15px;fill:none;stroke:#f4efdf;stroke-width:2.1;stroke-linecap:round;stroke-linejoin:round;opacity:.9;filter:drop-shadow(0 1px 1.5px rgba(0,0,0,.6))}
+.wdkit .may svg{opacity:.6}.wdkit .may svg.l,.wdkit .hit svg{opacity:1;stroke:#ffcf7d;stroke-width:3}.wdkit .hit b{color:#ffcf7d}.wdkit b{font-weight:500}`;
+document.head.appendChild(kc);
+// one row under your own bars. Two players on one computer: each has a row, player 2's on the right
+const ROW=right=>{const e=document.createElement('div');e.className='wdkit';document.body.appendChild(e);return{e,right,on:false,sig:'',cells:[],at:0}},rows=[ROW(false),ROW(true)];
+const TURN={U:0,RU:45,R:90,DR:135,D:180,DL:225,L:270,LU:315};
+const arrow=c=>'<svg viewBox="-12 -12 24 24">'+(TURN[c]==null?'<circle r="4"/>':'<path transform="rotate('+TURN[c]+')" d="M0 7V-7M-5.5-1.5L0-7L5.5-1.5"/>')+'</svg>';
+const net=()=>!!(window.WD_NET&&WD_NET.on),two=()=>!!(window.LOCAL&&LOCAL.on&&AR.local&&!net());
+// what you carry, as the duel itself knows it. Flick is always yours, so it always stands here; Basic Cast has its own button
+function list(right){let k=net()?WD_NET.kits&&WD_NET.kits[WD_NET.side]:right?ENKIT:null;if(!k||!k.length)k=AR.kit||[];k=k.filter(i=>i!=='basic'&&S[i]&&S[i].p&&S[i].p.length);return k.includes('flick')||!S.flick?k:k.concat('flick')}
+// under the name, on the same line as the bars and growing with them (the numbers are the name's own line in drawHP, film.js)
+function place(R){const F=window.WD_HUBFILM;if(!F)return;const r=F.rect(),b=r.cv.getBoundingClientRect();if(!b.width)return;const s=b.height/r.FH,x=r.x*b.width/r.FW,pair=two();
+  const k=Math.min(r.phone?22*s/12:Math.max(1,s*1.25),((pair?b.width*.48:b.width-x)-x)/Math.max(1,R.e.offsetWidth)),y=r.phone?pair?79:81:pair?77:51;
+  R.e.style.left=(R.right?b.right-x-R.e.offsetWidth*k:b.left+x)+'px';R.e.style.top=b.top+y*s+12*k+'px';R.e.style.transform='scale('+k.toFixed(3)+')'}
+function off(R){if(R.on){R.on=false;R.e.classList.remove('on')}}
+function row(R,go){
+  if(!go)return off(R);
+  if(!R.on){R.on=true;R.at=0;R.e.classList.add('on')}
+  const k=list(R.right),q=k.join();if(q!==R.sig){R.sig=q;R.at=0;R.e.innerHTML=k.map(i=>'<div><p>'+S[i].p.map(arrow).join('')+'</p><b>'+(S[i].n||i)+'</b></div>').join('');R.cells=k.map((i,n)=>({i,p:S[i].p,e:R.e.children[n],a:[...R.e.children[n].querySelectorAll('svg')],c:'',l:0}))}
+  const now=performance.now();if(!(now-R.at<500)){R.at=now;place(R)}
+  // the arrows typed so far, read the way the duel reads them: the longest end of them that begins a spell
+  const w=R.right||net()&&WD_NET.side===1?en:pl,sb=w.sb,seq=sb&&sb.seq||[],typing=seq.length&&T-sb.last<=SBX.gap;
+  for(const c of R.cells){let n=0;if(typing)for(let m=Math.min(c.p.length-1,seq.length);m>0&&!n;m--)if(seq.slice(-m).every((t,j)=>t===c.p[j]))n=m;
+    const g=w.lastK===c.i&&T-w.lastKT<.35?'hit':n?'may':w.shE<xpCost(c.i)?'no':'';
+    if(g!==c.c){c.c=g;c.e.className=g}
+    if(n!==c.l){c.l=n;c.a.forEach((a,j)=>a.classList.toggle('l',j<n))}}}
+function showKit(){
+  const go=KIT.on&&(state==='play'||state==='intro')&&document.body.classList.contains('live')&&AR.on&&!SPEC&&!pl.ai&&!KIT.ranked()&&!(window.ZZ_END&&ZZ_END.on);
+  row(rows[0],go);row(rows[1],go&&two())}
+const allOff=()=>rows.forEach(off);
+addEventListener('resize',()=>{for(const R of rows)R.at=0});
+WD_SCHED.add('kit-bar',{owner:'ui',scenes:['fight'],tail:true,fn:()=>{try{tagWhy()}catch(e){}try{showKit()}catch(e){allOff()}}});
+// the scheduler sleeps outside a duel: whatever way the duel was left, the words go with it
+new MutationObserver(()=>{if(!document.body.classList.contains('live'))allOff()}).observe(document.body,{attributes:true,attributeFilter:['class']});
 })();
 //# sourceURL=js/arena/arena-ui.js
 __WD_SC_END__>__WD_SC_BEG__>
@@ -20581,6 +20650,7 @@ const ROWS=[
  {name:'Pad size',when:phone,slide:[30,90,1],get:()=>W().cfg.sz||60,set:v=>W().set({sz:v})},
  {name:'Pad side',when:phone,pick:[['l','Left'],['r','Right']],get:()=>T().cfg.lefty?'l':'r',set(v){T().cfg.lefty=v==='l';T().save();T().layout();W().set({hand:v==='l'?'L':'R'})}},
  {name:'Effects',pick:[['0','Full'],['1','Calm']],get:()=>WD_CALM.on?'1':'0',set:v=>WD_CALM.set(v==='1')},
+ {name:'Spells',sub:'Show in training',pick:[['1','On'],['0','Off']],get:()=>WD_SHOWKIT.on?'1':'0',set:v=>WD_SHOWKIT.set(v==='1')},
  {name:'Vibration',when:()=>phone()&&WD_BUZZ.can,pick:[['1','On'],['0','Off']],get:()=>WD_BUZZ.on?'1':'0',set(v){WD_BUZZ.set(v==='1');if(v==='1')try{navigator.vibrate(25)}catch(e){}}},
  {name:'Screen',when:()=>!phone()&&canFull(),pick:[['0','Window'],['1','Full']],get:()=>isFull()?'1':'0',set:v=>full(v==='1')},
 ];
@@ -20594,6 +20664,7 @@ const css=document.createElement('style');css.textContent=`
 #wdset h2{margin:0 0 calc(14px*var(--k));font-weight:500;font-size:calc(12px*var(--k));line-height:1;letter-spacing:.28em;opacity:.8}
 #wdset .row{display:flex;align-items:center;height:calc(var(--h)*1px*var(--k));font-size:calc(19.5px*var(--k));letter-spacing:.13em;white-space:nowrap}
 #wdset .row>b{font-weight:400;width:calc(148px*var(--k));flex:none}
+#wdset .row b:has(small){line-height:1.05}#wdset .row small{display:block;line-height:1.1;font-size:calc(10.5px*var(--k));letter-spacing:.14em;margin-top:calc(2px*var(--k));opacity:.7}
 #wdset .sl{position:relative;flex:1;height:100%;cursor:pointer;margin:0 calc(10px*var(--k)) 0 0}
 #wdset .sl:before,#wdset .sl i{content:"";position:absolute;left:0;top:50%;height:2px;margin-top:-1px;width:100%;background:rgba(236,233,226,.32)}#wdset .sl i{width:var(--v);background:#f4efdf}
 #wdset .sl u{position:absolute;left:var(--v);top:50%;width:calc(20px*var(--k));height:calc(20px*var(--k));margin:calc(-10px*var(--k)) 0 0 calc(-10px*var(--k));border-radius:50%;background:#f4efdf;box-shadow:0 0 12px rgba(224,234,255,.6)}
@@ -20619,11 +20690,11 @@ let duel=false,at=0,rows=[];
 const show_=(r,e)=>{const v=r.get();if(r.slide)e.style.setProperty('--v',(v-r.slide[0])/(r.slide[1]-r.slide[0])*100+'%');else for(const o of e.querySelectorAll('.o'))o.classList.toggle('on',o.dataset.v===v)};
 const fresh=()=>{el.classList.toggle('L',phone()&&T().cfg.lefty);[...el.querySelectorAll('.row')].forEach((e,i)=>show_(rows[i],e))};
 function render(){rows=ROWS.filter(r=>!r.when||r.when());
-  el.innerHTML='<div class="bg"></div><div class="c"><h2>Settings</h2>'+rows.map((r,i)=>'<div class="row" data-i="'+i+'"><b>'+r.name+'</b>'+(r.slide?'<div class="sl"><i></i><u></u></div>':r.pick.map(([v,t])=>'<div class="o" data-v="'+v+'"><span>'+t+'</span></div>').join(''))+'</div>').join('')
+  el.innerHTML='<div class="bg"></div><div class="c"><h2>Settings</h2>'+rows.map((r,i)=>'<div class="row" data-i="'+i+'"><b>'+r.name+(r.sub?'<small>'+r.sub+'</small>':'')+'</b>'+(r.slide?'<div class="sl"><i></i><u></u></div>':r.pick.map(([v,t])=>'<div class="o" data-v="'+v+'"><span>'+t+'</span></div>').join(''))+'</div>').join('')
    +(duel?'':'<div class="file"><div data-a="saveout">Save to a file</div><div data-a="savein">Load a file</div></div>')+'</div><div class="bk">Back</div>'+(phone()?'':'<div class="keys">'+keysHTML()+'</div>');lay();fresh()}
 // the words never lie under the pad, not even at its largest
 function lay(){const w=el.clientWidth,h=el.clientHeight,k=phone()?Math.max(.8,Math.min(1.6,h/393)):Math.max(.8,Math.min(2.4,h/480,w/800)),cs=getComputedStyle(el.querySelector('.bk')),edge=Math.max(18,14+Math.min(parseFloat(cs.right)||0,parseFloat(cs.left)||0));
-  el.style.setProperty('--h',rows.length>5?42:48);
+  el.style.setProperty('--h',rows.length>6?38:rows.length>5?42:48);
   el.style.setProperty('--k',k);el.style.setProperty('--w',phone()?Math.min(385*k,Math.max(210,w-2*edge-324))+'px':385*k+'px')}
 let drag=null;const ends=r=>{if(r.done)r.done()};
 function slide(e){const r=drag.r,b=drag.e.getBoundingClientRect(),[a,z,s]=r.slide,v=a+Math.round(Math.max(0,Math.min(1,(e.clientX-b.left)/b.width))*(z-a)/s)*s;if(Math.abs(v-r.get())<s/2)return;drag.n=1;r.set(+v.toFixed(2));fresh()}
@@ -21819,7 +21890,7 @@ let bT=null;
 function badge(on){let b=document.getElementById('wdbadge');if(!b){b=document.createElement('div');b.id='wdbadge';document.body.appendChild(b)}
   b.classList.toggle('on',!!on);clearInterval(bT);if(on)bT=setInterval(()=>{const s=N.st;const w=N.waitSince&&performance.now()-N.waitSince>400;
     if(window.WD_HUB&&!b.classList.contains('t')){b.textContent=w?'Waiting for '+(N.oppName()||'the other wizard'):'';return}b.textContent=(w?'waiting for '+(N.oppName()||'the other phone')+'… · ':'')+'ping '+Math.round(s.rtt)+' ms'+(N.route?' · '+N.route:'')+' · delay '+N.cfg.D+' · rollbacks '+s.rb+(s.rbMax?' (max '+s.rbMax+')':'')+(s.desync?' · repaired '+s.desync:'')},400)}
-window.WD_ONLINE={search:()=>search(),cancel:()=>{closeAll()},get state(){return state},show:f=>{if(typeof f==='string')from=f;showLobby()},hide:hideLobby,host,join,leave,relay:()=>{T=relay();T.onmsg=onCtl;return T},bc:(n,me,L,J,loss,sp)=>{T=bc(n,me,L,J,loss,sp);T.onmsg=onCtl;return T},_test:{onCtl,startFight,hello,setPeer:p=>{peerInfo=p},setSide:s=>{side=s}},myCode,friends};
+window.WD_ONLINE={get open(){return room},search:()=>search(),cancel:()=>{closeAll()},get state(){return state},show:f=>{if(typeof f==='string')from=f;showLobby()},hide:hideLobby,host,join,leave,relay:()=>{T=relay();T.onmsg=onCtl;return T},bc:(n,me,L,J,loss,sp)=>{T=bc(n,me,L,J,loss,sp);T.onmsg=onCtl;return T},_test:{onCtl,startFight,hello,setPeer:p=>{peerInfo=p},setSide:s=>{side=s}},myCode,friends};
 // the Duel screen's ONLINE entry opens the lobby
 function hook(){if(!window.WD_DUEL){setTimeout(hook,300);return}WD_DUEL.handlers.online=()=>{from='duel';WD_DUEL.hide();showLobby()}}
 hook();
@@ -24743,12 +24814,12 @@ release=function(w,k){
   if(k!=='burst')return rel0.apply(this,arguments);
   if(w.frozen>0||w.stun>0||w.petri>0||w.dis>0||w.pain>0)return;
   w.ct=w.rel;
-  try{SND.at(w.x);SND.cast('pyrebolt')}catch(e){}
+  try{FE_REC.own(w,'burst')}catch(e){}
   const t=tip(w);
   FL.push({w,o:w===pl?en:pl,d:w.dir,x:t.x,y:t.y,t0:T,hit:false});
 };
 // what dmg() turns 1 point into in this build (difficulty / damage scaling), so the numbers you see are the numbers below
-function hurt(o,want){const h0=o.hp;dmg(o,want/BURST.scale);if(!BURST._cal&&h0-o.hp>0){}}
+function hurt(o,want){const h0=o.hp;FE_REC.by('burst',()=>dmg(o,want/BURST.scale));if(!BURST._cal&&h0-o.hp>0){}}
 function hitBy(f){
   const o=f.o,w=f.w,dx=(o.x-f.x)*f.d;
   if(dx<-20||dx>BURST.reach||o.h>BURST.hmax||o.smk||o.inv)return;
@@ -24871,7 +24942,7 @@ release=function(w,k){
   if(k!=='barrier')return rel0.apply(this,arguments);
   if(w.frozen>0||w.stun>0||w.petri>0||w.dis>0||w.pain>0)return;
   w.ct=w.rel;
-  try{SND.at(w.x);SND.cast('dispel')}catch(e){}
+  try{FE_REC.own(w,'barrier')}catch(e){}
   for(const b of BA)if(b.w===w)b.dead=1;          // one Barrier each: a new one replaces your old one
   BA.push({w,x:cl(w.x+w.dir*BAR.gap,ARX0,ARX1),t0:T,hp:BAR.hp});
 };
@@ -24957,16 +25028,16 @@ release=function(w,k){
   if(k!=='thunder')return rel0.apply(this,arguments);
   if(w.frozen>0||w.stun>0||w.petri>0||w.dis>0||w.pain>0)return;
   w.ct=w.rel;const o=w===pl?en:pl;
-  try{SND.at(o.x);SND.cast('stunbolt')}catch(e){}
+  try{FE_REC.own(w,'thunder')}catch(e){}
   TS.push({w,o,x:o.x,t0:T});
 };
 function strike(t){
   {const _b={x:t.x,t0:T,seed:(Math.random()*1e6|0)+1};BOLT.push(_b);if(FA.get(t))FA.set(_b,FA.get(t))}const o=t.o;
-  try{SND.at(t.x);SND.cast('stunbolt')}catch(e){}
+  try{FE_REC.land(o,'thunder')}catch(e){}
   if(Math.abs(o.x-t.x)<TH.radius&&o.h<60&&!o.inv&&!o.smk){
     ATK=t.w;
     if(o.sh||o.max>0){o.shE=Math.max(0,o.shE-TH.shield);o.rip=.3;txt(o.x,fy(o)-130,'BLOCKED','#8cf');if(o.shE<=0){o.sh=false;o.shLock=1.4}}
-    else{cc(o,'stun',TH.stun);txt(o.x,fy(o)-125,'THUNDERSTRUCK','#bfe6ff');dmg(o,TH.dmg/scale());WD_THUNDER.hits++}
+    else{cc(o,'stun',TH.stun);txt(o.x,fy(o)-125,'THUNDERSTRUCK','#bfe6ff');FE_REC.by('strike',()=>dmg(o,TH.dmg/scale()));WD_THUNDER.hits++}
     ATK=null
   }else{WD_THUNDER.misses++;try{txt(t.x,GY-150,'MISSED','#cfd6e0')}catch(e){}}
 }
@@ -25019,7 +25090,7 @@ release=function(w,k){
   if(k!=='ironskin')return rel0.apply(this,arguments);
   if(w.frozen>0||w.stun>0||w.petri>0||w.dis>0||w.pain>0)return;
   w.ct=w.rel;w.ironT=T+IR.life;
-  try{SND.at(w.x);SND.cast('impello')}catch(e){}
+  try{FE_REC.own(w,'ironskin')}catch(e){}
   try{txt(w.x,fy(w)-140,'IRON SKIN','#c8ccd4')}catch(e){}
 };
 let HITK=null;
@@ -25153,7 +25224,7 @@ const stuck=w=>w&&w.hfT>T&&w.hfT-T<=HF.root+.1;
 window.WD_HOLDFAST={stuck,cfg:HF};
 const hit0=hit;
 hit=function(p,t){const r=hit0.apply(this,arguments);
-  try{if(p&&p.k==='holdfast'&&t&&!(window.WD_IRON&&WD_IRON.on(t))&&!(t.sh||t.max>0)&&!t.inv&&!t.smk){t.hfT=T+HF.root;t.hfX=t.x;try{txt(t.x,fy(t)-125,'HELD FAST','#d6e05a')}catch(e){}}}catch(e){}
+  try{if(p&&p.k==='holdfast'&&t&&!(window.WD_IRON&&WD_IRON.on(t))&&!(t.sh||t.max>0)&&!t.inv&&!t.smk){t.hfT=T+HF.root;t.hfX=t.x;try{FE_REC.land(t,'holdfast')}catch(e){}try{txt(t.x,fy(t)-125,'HELD FAST','#d6e05a')}catch(e){}}}catch(e){}
   return r};
 const ds0=dashStart;dashStart=function(w){if(stuck(w))return false;return ds0.apply(this,arguments)};
 {const st0=step;step=function(dt){for(const w of[pl,en])if(w&&stuck(w))w.wantJump=false;
@@ -25286,7 +25357,7 @@ const on=w=>w&&w.jlT>T&&w.jlT-T<=JL.life+.1;
 window.WD_JELLY={on,cfg:JL,hits:0};
 const hit0=hit;
 hit=function(p,t){const jl=p&&p.k==='jellylegs'&&t,hp=jl?t.hp:0;const r=hit0.apply(this,arguments);if(jl&&t.hp<hp)t.hp=hp;
-  try{if(jl&&!(window.WD_IRON&&WD_IRON.on(t))&&!(t.sh||t.max>0)&&!t.inv&&!t.smk){t.jlT=T+JL.life;WD_JELLY.hits++;try{txt(t.x,fy(t)-125,'JELLY-LEGS','#e7a0d4')}catch(e){}}}catch(e){}
+  try{if(jl&&!(window.WD_IRON&&WD_IRON.on(t))&&!(t.sh||t.max>0)&&!t.inv&&!t.smk){t.jlT=T+JL.life;WD_JELLY.hits++;try{FE_REC.land(t,'jellylegs')}catch(e){}try{txt(t.x,fy(t)-125,'JELLY-LEGS','#e7a0d4')}catch(e){}}}catch(e){}
   return r};
 // RULE (Tore, 21 Nov): no Jinx can be Flicked. Blitz already was; this extends the game's no-Flick list to the whole school.
 try{const nf0=ARULES.noFlick;ARULES.noFlick=k=>nf0(k)||(typeof SCHOOL_OF!=='undefined'&&SCHOOL_OF[k]==='JINX')||(S[k]&&S[k].sch==='JINX')}catch(e){}
@@ -25322,7 +25393,7 @@ window.WD_RAGE={on,cfg:RG,casts:0,extra:0};
 const rel0=release;
 release=function(w,k){
   if(k==='rage'){if(w.frozen>0||w.stun>0||w.petri>0||w.dis>0||w.pain>0)return;w.ct=w.rel;w.rgT=T+RG.life;WD_RAGE.casts++;
-    try{SND.at(w.x);SND.cast('darkfire')}catch(e){}try{txt(w.x,fy(w)-140,'RAGE','#ff5a4a')}catch(e){}return}
+    try{FE_REC.own(w,'rage')}catch(e){}try{txt(w.x,fy(w)-140,'RAGE','#ff5a4a')}catch(e){}return}
   if(!on(w))return rel0.apply(this,arguments);
   const before=new Set(P);const r=rel0.apply(this,arguments);
   for(const p of P)if(!before.has(p)&&p.o===w){p.vx*=RG.speed;if(p.vy)p.vy*=RG.speed}          // faster spells
