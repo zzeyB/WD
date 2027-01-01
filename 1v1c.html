@@ -30246,6 +30246,204 @@ WD_SCHED.iv('feats-net',{owner:'services',when:()=>window.WD_NET&&WD_NET.on},()=
 })();
 //# sourceURL=js/ui/feats-watch.js
 __WD_SC_END__>
+__WD_SC_BEG__>
+// REAL PLAY RECORDER (27 Dec 2026). Writes down every duel a person plays: each press, each spell and what became of it. Legacy > Results shows them and copies ten at a time.
+// It only looks. Nothing in the rules, the controls or the bots is touched. The duel itself is read from the film's own record (FE_REC) when it is over,
+// so online, where ticks are rewound and played again, only what finally happened is written.
+// The text is explained in tools/READ_ME.md and read by tools/decode.py.
+(function(){
+'use strict';
+let on_=/[#&]rec\b/.test(location.hash);try{on_=on_||/[#&]rec\b/.test(parent.location.hash)}catch(e){}if(!on_)return;
+const N=()=>window.WD_NET,net=()=>!!(N()&&N().on),r1=v=>Math.round(v),b36=(v,n)=>Math.max(0,Math.round(v)).toString(36).padStart(n,'0').slice(-n);
+// ---- two letters for every spell, always the same ones
+const CODE={},NAME={};
+for(const k of ACTIVE){const n=S[k].n.normalize('NFD').replace(/[^A-Za-z]/g,'');let c='';for(let i=1;i<n.length&&!c;i++){const t=n[0].toUpperCase()+n[i].toLowerCase();if(!NAME[t])c=t}CODE[k]=c;NAME[c]=S[k].n}
+const code=k=>CODE[k]||'Zz';
+// ---- storage on this device
+const DB='wd_real_play',ST='duels';let db=null,mem=[];
+const idb=()=>new Promise(res=>{if(db)return res(db);try{const r=indexedDB.open(DB,1);r.onupgradeneeded=()=>r.result.createObjectStore(ST,{keyPath:'n'});r.onsuccess=()=>{db=r.result;res(db)};r.onerror=()=>res(null)}catch(e){res(null)}});
+async function all(){const d=await idb();if(!d)return mem.slice();return new Promise(res=>{try{const r=d.transaction(ST).objectStore(ST).getAll();r.onsuccess=()=>res(r.result.sort((a,b)=>a.n-b.n).concat(mem));r.onerror=()=>res(mem.slice())}catch(e){res(mem.slice())}})}
+let chain=Promise.resolve();
+const put=o=>chain=chain.then(async()=>{const L=await all();o.n=L.length?L[L.length-1].n+1:1;const d=await idb();if(!d){mem.push(o);return}
+  await new Promise(res=>{try{const x=d.transaction(ST,'readwrite');x.objectStore(ST).put(o);x.oncomplete=res;x.onerror=x.onabort=()=>{mem.push(o);res()}}catch(e){mem.push(o);res()}})}).catch(e=>console.warn('[rec]',e));
+// ---- the duel being recorded
+let D=null;
+const cls=document.body.classList;
+const real=()=>{try{return state==='play'&&AR.on&&!SPEC&&!REPLAY&&cls.contains('live')&&!cls.contains('hubprac')&&(!loc()||AR.local&&!en.ai)&&(!net()||N().phase==='live')}catch(e){return false}};
+const loc=()=>!!(window.LOCAL&&LOCAL.on&&LOCAL.mine)&&!net(),trk=w=>w===meW()||w===en&&loc();          // whose presses we can write down
+const meI=()=>net()&&N().side===1?1:0,meW=()=>meI()?en:pl;
+const touch=()=>{try{return matchMedia('(pointer:coarse)').matches}catch(e){return false}};
+function begin(t){
+  const o=AR.opp||{},w=window.WDP_WHEEL&&WDP_WHEEL.cfg||{};let app=0;try{app=navigator.standalone||matchMedia('(display-mode:standalone),(display-mode:fullscreen)').matches}catch(e){}
+  let id='',ai='';try{const r=STUDIO.st.right;id=r.id;ai=r.ai}catch(e){}
+  let kit=[],fk=[];try{kit=net()?N().kits[N().side]:(AR.kit||[])}catch(e){}try{fk=net()?N().kits[1-N().side]:loc()?(ENKIT||[]):[...(botKit(DF[STUDIO_ID[ai]])||ENKIT||[])]}catch(e){}
+  D={R:FE_REC.net.rec(),t0:t,K2:[],RC:new Map(),loc:loc()?1:0,me:meI(),foe:meI()?pl:en,W:[],E:[],K:[],X:[],tp:{},cut:[],ko:0,fr:0,slow:0,lf:0,at:Date.now(),
+    net:net()?1:0,opp:{id,name:net()?(N().oppName&&N().oppName())||'person':loc()?'P2':o.name||o.n||'?',elo:window.BOT_ELO&&BOT_ELO[id]!==undefined?BOT_ELO[id]:+o.elo||0},
+    kit:[...(kit||[])].map(code),fk:[...(fk||[])].map(code),
+    dev:(touch()?'phone':'pc')+' '+innerWidth+'x'+innerHeight+'@'+(Math.round(devicePixelRatio*100)/100)+(app?' app':' browser')+(touch()?' pad '+(w.scheme||'')+' '+(w.size||'')+'px hand '+(w.hand||''):'')+' speed '+(window.WD_PACE||1)+(loc()?' local '+(LOCAL.how||'pad/pad'):'')}}
+function after(i){          // one tick of the duel has been played; i = its number
+  if(D&&(D.R!==FE_REC.net.rec()||D.foe!==(D.me?pl:en)||i<D.t0)){finish()}
+  if(!D){if(real()&&pl.hp>0&&en.hp>0)begin(i);else return}
+  const now=performance.now();if(D.pz){D.pz=0;D.cut.push(D.W.length)}for(let t=D.t0+D.W.length;t<=i;t++)D.W.push(now);
+  const u=i-D.t0;if(u%120===0)D.E[u/120]=[pl.shE,en.shE];
+  if(pl.hp<=0||en.hp<=0){if(!D.ko)D.ko=now}else D.ko=0}
+{const lt=FE_REC.liveTick;FE_REC.liveTick=function(){const i=lt.apply(this,arguments);try{after(i)}catch(e){console.warn('[rec]',e)}return i}
+ const s0=FE_REC.net.set;FE_REC.net.set=function(t){if(D)D.X=D.X.filter(x=>x[0]<t);return s0.apply(this,arguments)}}
+setInterval(()=>{try{if(!D)return;if(D.ko&&performance.now()-D.ko>500&&(!net()||N().koOK()||performance.now()-D.ko>1400))finish();else if(!cls.contains('live')||(state!=='play'&&!D.ko&&state!=='over'))finish()}catch(e){console.warn('[rec]',e);D=null}},200);
+addEventListener('pagehide',()=>{try{finish()}catch(e){}});
+(function f(t){requestAnimationFrame(f);if(!D||paused){if(D){D.lf=0;D.pz=1}return}if(D.lf&&!D.ko){D.fr++;D.ms=(D.ms||0)+t-D.lf;if(t-D.lf>25)D.slow++}D.lf=t})(0);
+// ---- what the wand did with the arrows: held back, refused, taken back, or never a spell at all
+const note=(a,k,w)=>{if(D&&!D.ko&&!window.__IMAG)D.X.push([FE_REC.tick(),a,k?code(k):'',w===pl?0:1])};
+{const f0=window.fire;window.fire=fire=function(w,k){const r=f0.apply(this,arguments);
+  if(!r&&D&&trk(w)&&!w.ai&&!window.__IMAG)try{if(w.buf&&w.buf.k===k&&w.buf.t===T)note('q',k,w);else{const b=fireBlock(w,k);if(b)note({focus:'E',held:'H',recover:'R',aegis:'A',dash:'D',kit:'K'}[b.why]||'O',k,w)}}catch(e){}
+  return r}
+ const rc0=window.ricochet;window.ricochet=ricochet=function(p){if(D&&!window.__IMAG&&p&&p.o)D.RC.set(p._id,(p.o===pl?en:pl).sh?'b':'f');return rc0.apply(this,arguments)};          // turned away: by Aegis (b) or by a Flick (f)
+ const c0=window.sbCancel;window.sbCancel=sbCancel=function(w,k){if(D&&trk(w))note('u',k,w);return c0.apply(this,arguments)}
+ const z0=window.wdFizzle;if(z0)window.wdFizzle=function(w){if(D&&trk(w)&&!(w.enFail===T))note('-','',w);return z0.apply(this,arguments)}}
+// ---- the presses. On the phone the touch itself is read (when, which key, how far from its middle); on the computer the key
+const KEY={ArrowUp:'U',ArrowDown:'D',ArrowLeft:'L',ArrowRight:'R',KeyC:'C',KeyQ:'S',KeyE:'E',KeyA:'a',KeyD:'d',KeyW:'w',Space:'w',ShiftLeft:'E',ShiftRight:'E'},HOLD='adwS',PK={LU:'F',RU:'G',DL:'H',DR:'J',A:'S',dash:'E',cast:'C'};
+const down={};let padAt=-1e9;
+const press=(k,id)=>{if(!D||D.ko||paused)return;const e=[performance.now(),k,0];D.K.push(e);if(id!==undefined)down[id]=e};
+const lift=id=>{const e=down[id];if(e){e[2]=performance.now();delete down[id]}};
+addEventListener('keydown',e=>{if(e.repeat)return;const k=KEY[e.code];if(!k)return;if(!e.isTrusted&&!'adw'.includes(k)&&performance.now()-padAt<600)return;press(k,e.code)},true);
+addEventListener('keyup',e=>lift(e.code),true);
+const heard2=(k,on)=>{if(!on){lift('2'+k);return}if(!D||D.ko||paused)return;const e=[performance.now(),k,0];D.K2.push(e);down['2'+k]=e};
+const order=['LU','U','RU','DL','D','DR','L','R','A','dash','cast'];
+addEventListener('pointerdown',e=>{if(!D)return;const pad=document.querySelector('#zzw.on .sp2');if(!pad)return;const r=pad.getBoundingClientRect(),x=e.clientX,y=e.clientY;
+  if(x<r.left-60||x>r.right+60||y<r.top-60||y>r.bottom+60)return;padAt=performance.now();
+  const U=Math.round(WDP_WHEEL.cfg.size*.92),on=e.target.closest&&e.target.closest('.sp2');let best=null,bd=1e9;          // the pad's own rule for which key a touch belongs to
+  [...pad.querySelectorAll('.sk')].forEach((s,i)=>{const w=s.offsetWidth,h=s.offsetHeight,q=s.getBoundingClientRect(),cx=q.left+q.width/2,cy=q.top+q.height/2,d=Math.hypot((x-cx)/(w/2+.02*U),(y-cy)/(h/2+.02*U));if(d<bd){bd=d;best={k:order[i],dx:x-cx,dy:y-cy,w,h,out:d>1}}});
+  if(!best)return;const strict=(best.k==='A'||best.k==='dash')&&(Math.abs(best.dx)>best.w/2+4||Math.abs(best.dy)>best.h/2+4);
+  if(!on||strict||x<r.left-22||x>r.right+22||y<r.top-22||y>r.bottom+22){press('x');return}          // a touch that did nothing
+  const k=PK[best.k]||best.k;press(k,k==='S'?'p'+e.pointerId:undefined);
+  const a=D.tp[k]||(D.tp[k]=[0,0,0,0,0,0]);a[0]++;a[1]+=best.dx;a[2]+=best.dy;a[3]+=best.dx*best.dx;a[4]+=best.dy*best.dy;if(best.out)a[5]++},true);
+for(const n of['pointerup','pointercancel'])addEventListener(n,e=>lift('p'+e.pointerId),true);
+
+// ---- the duel is over: turn the record into three short lines
+function finish(){
+  const d=D;D=null;for(const k in down)delete down[k];if(!d||!d.R)return;
+  const R=d.R,t0=d.t0,n=Math.min(d.W.length,R.ticks.length-t0),end=t0+n,tk=t=>R.ticks[Math.max(t0,Math.min(end-1,t))].w;if(n<300)return;          // under five seconds is no duel
+  let last=n-1;for(let i=0;i<n;i++){const w=tk(t0+i);if(w[0][3]<=0||w[1][3]<=0){last=i;break}}
+  // the clock: hundredths of a second as the hand feels them; pauses are cut out
+  const C=new Array(n);let c=0,cut=0;C[0]=0;for(let i=1;i<n;i++){let g=d.W[i]-d.W[i-1];if(d.cut.includes(i)){cut++;g=17}c+=g;C[i]=c/10}
+  const ct=t=>C[Math.max(0,Math.min(n-1,t-t0))],cp=p=>{let a=0,b=n-1;while(a<b){const m=(a+b+1)>>1;if(d.W[m]<=p)a=m;else b=m-1}return C[a]+Math.max(0,Math.min(1000,p-d.W[a]))/10};
+  const me=d.me,sgn=w=>w===me?'+':'-',out=[];const add=(t,s)=>{if(t<=t0+last)out.push([ct(t),out.length,s])};
+  const dist=t=>{const w=tk(t);return Math.round(Math.abs(w[0][0]-w[1][0])/10)};
+  // every spell in the air: whose it was, and whether it went past the other wizard
+  const B=new Map();for(let t=t0;t<=t0+last;t++){const w=tk(t);for(const p of R.ticks[t].p){let b=B.get(p[0]);if(!b)B.set(p[0],b={own:p[5],o:p[5],s:0,turn:0,past:'',end:t});b.end=t;if(p[5]!==b.o){b.o=p[5];b.turn=b.turn||t;b.s=0;b.past=''}
+    const q=w[1-b.o];if(!q)continue;const s=Math.sign(p[2]-q[0]);if(b.s&&s&&s!==b.s&&!b.past)b.past=q[1]>8?'^':q[15]?'d':'~';if(s)b.s=s}}
+  const ev=R.ev.filter(e=>e.t>=t0&&e.t<=t0+last),hits=new Map(),loose=[],cl=new Map(),casts=[];let h=null;
+  for(const e of ev){
+    if(e.type==='hit'){h={t:e.t,w:e.w,k:e.k,n:0,sh:tk(e.t-1)[e.w][8]||tk(e.t)[e.w][8]};if(!hits.has(e.p))hits.set(e.p,[]);hits.get(e.p).push(h)}
+    else if(e.type==='dmg'){if(h&&h.t===e.t&&h.w===e.w)h.n+=e.n;else loose.push({t:e.t,w:e.w,n:e.n})}
+    else if(e.type==='clash'){for(const [i,k,o]of[[e.a,e.kb,'a'],[e.b,e.ka,'b']]){if(!cl.has(i))cl.set(i,[]);cl.get(i).push({t:e.t,k,r:e.res==='cancel'?'x':e.res===o?'w':'v'})}}
+    else if(e.type==='cast')casts.push({t:e.t,w:e.w,k:e.k,ids:null})
+    else if(e.type==='release'){for(let i=casts.length-1;i>=0&&e.t-casts[i].t<120;i--){const q=casts[i];if(q.w===e.w&&q.k===e.k&&!q.ids){q.ids=e.p;q.rt=e.t;break}}}
+    else if(e.type==='interrupt'){for(let i=casts.length-1;i>=0&&e.t-casts[i].t<60;i--){const q=casts[i];if(q.w===e.w){if(!q.ids)q.int=e.t;break}}}
+    else if(e.type==='dash'){const w=tk(e.t-1),away=Math.sign(w[e.w][0]-w[1-e.w][0])||1;add(e.t,sgn(e.w)+(Math.sign(e.dir)===away?'D<':'D>'))}}
+  // a spell whose release was never written: knocked out of the wand if its caster was struck or held first, otherwise one that works on its own (Thunderstrike)
+  for(const q of casts)if(!q.ids&&!q.int){const z=q.t+Math.ceil((R.ev.find(e=>e.type==='cast'&&e.t===q.t&&e.w===q.w).rel||.1)*60)+3;let hit=0;for(let t=q.t+1;t<=Math.min(z,t0+last);t++){const a=tk(t)[q.w];if(a[10]>0||a[11]>0||a[12]>0){hit=t;break}}
+    if(hit)q.int=hit;else if(z<=t0+last){q.ids=[];q.rt=q.t}}
+  const NODMG=['flick','dispel','barrier','ironskin','haustus','heal','rage'];
+  // damage that did not come from a spell in the air belongs to the last spell of the other wizard that had none (Burst, whips, lightning)
+  const lost=[];for(const l of loose){const q=casts.filter(q=>q.w!==l.w&&q.t<=l.t&&l.t-(q.rt||q.t)<(q.k==='thunder'?200:90)&&!NODMG.includes(q.k)&&q.ids&&!q.ids.length&&!q.int).pop();if(q){q.dm=(q.dm||0)+l.n;q.dt=q.dt||l.t;q.ds=tk(l.t-1)[l.w][8]}else lost.push(l)}
+  for(const l of lost)add(l.t,sgn(l.w)+'*'+r1(l.n));
+  const mine=new Set();for(const q of casts)for(const i of q.ids||[])mine.add(i);for(const [i,H]of hits)if(!mine.has(i))for(const x of H)if(x.n>=.5)add(x.t,sgn(x.w)+'*'+r1(x.n)+code(x.k));          // a spell no cast owns up to: a piece of a bigger one
+  const held=d.X.filter(x=>x[1]==='q'),undone=d.X.filter(x=>x[1]==='u');
+  for(const q of casts){let s=sgn(q.w)+code(q.k)+dist(q.t);
+    if(q.w===me||d.loc){const i=held.findIndex(x=>x[3]===q.w&&x[2]===code(q.k)&&q.t-x[0]>=0&&q.t-x[0]<60);if(i>=0){s+='q'+r1(ct(q.t)-ct(held[i][0]));held.splice(i,1)}
+      const u=undone.findIndex(x=>x[3]===q.w&&x[2]===code(q.k)&&x[0]>=q.t&&x[0]-q.t<45);if(u>=0){undone.splice(u,1);q.un=1}}
+    const F=(q.ids||[]).filter(i=>B.has(i)||hits.has(i));let o='',at=0;
+    if(q.un)o='u';else if(q.int&&!F.length){o='i';at=q.int}
+    else if(!q.ids)o=q.int?'i':'.';
+    else{let n=0,bl=0,got=0,back=0,bk='';for(const i of F){const b=B.get(i);for(const c of cl.get(i)||[]){s+=c.r+code(c.k);at=at||c.t}
+        for(const x of hits.get(i)||[])if(x.w!==q.w){n+=x.n;got=1;if(x.sh)bl=1;at=x.t}else{back+=x.n;at=x.t;bk='1'}
+        if(b&&b.turn){o='<';at=b.turn}}
+      if(o==='<'){if(bk)o+=r1(back)}
+      else if(got)o=(bl?'#':'!')+r1(n);
+      else if(q.dm){o=(q.ds?'#':'!')+r1(q.dm);at=q.dt}
+      else if(F.length&&!F.some(i=>(cl.get(i)||[]).some(c=>c.r!=='w'))){const b=F.map(i=>B.get(i)).filter(Boolean),p=b.find(b=>b.past);const v=F.map(i=>d.RC.get(i)).find(Boolean),z=b[0]&&tk(Math.max(t0,b[0].end-1))[1-q.w],y=b[0]&&tk(Math.min(t0+last,b[0].end))[1-q.w];o=v?v:p?p.past:b.some(b=>b.end>=t0+last-1)?'.':z&&(z[8]||y[8])?'b':'~';if(b[0])at=b[0].end}}
+    add(q.t,s+o+(at>q.t&&!q.un?'@'+r1(ct(at)-ct(q.t)):''))}
+  for(const e of ev)if(e.type==='perfect')add(e.t,sgn(e.w)+'P');
+  for(const x of held)add(x[0],(x[3]===me?'?':'&')+'L'+x[2]);          // typed early, waited, and never came
+  for(const x of d.X)if(x[1]!=='q'&&x[1]!=='u')add(x[0],(x[3]===me?'?':'&')+x[1]+x[2]);
+  for(const i of[0,1]){let up=-1,air=0;for(let t=t0+1;t<=t0+last;t++){const a=tk(t-1)[i],b=tk(t)[i];if(b[8]&&!a[8])up=t;if((!b[8]||t===t0+last)&&up>=0){add(up,sgn(i)+'A'+r1(ct(t)-ct(up)));up=-1}
+    if(b[1]>1&&a[1]<=1&&!(b[12]>0)&&!(a[12]>0)&&!(b[14]>0))add(t,sgn(i)+'J')}}
+  out.sort((a,b)=>a[0]-b[0]||a[1]-b[1]);let pt=0;const ln=out.map(o=>{const t=r1(o[0]),s=(t-pt)+o[2];pt=t;return s}).join(' ');
+  const stop=d.W[last],keys_=K=>{let pk=0;return K.filter(k=>k[0]<=stop+50).map(k=>{const t=r1(cp(k[0])),s=(t-pk)+k[1]+(HOLD.includes(k[1])?r1(((k[2]||stop)-k[0])/10)+'.':'');pk=t;return s}).join('')},kn=keys_(d.K),k2=d.loc?keys_(d.K2):'';
+  let tr='';for(let u=0;u*120<=last;u++){const w=tk(t0+u*120),e=d.E[u]||[0,0],o=1-me;tr+=b36((w[me][0]+1650)/5,2)+b36((w[o][0]+1650)/5,2)+b36(w[me][3]/6,1)+b36(w[o][3]/6,1)+b36(e[me]/4,1)+b36(e[o]/4,1)}
+  const fin=tk(t0+last),mh=fin[me][3],oh=fin[1-me][3],res=mh<=0&&oh<=0?'DRAW':oh<=0?'WON':mh<=0?'LOST':'LEFT',sec=C[last]/100;let el='';try{el=eloMine()}catch(e){}
+  let test=0;if(res!=='LEFT'&&T_.want===d.opp.id&&!d.net&&!d.loc){test=T_.n%10+1;T_.n++;T_.want='';try{localStorage.setItem(T_.key,T_.n)}catch(e){}}
+  const o={at:d.at,dev:d.dev,test,net:d.net,loc:d.loc,k2,opp:d.opp,res,sec:Math.round(sec),hp:[Math.ceil(mh),Math.ceil(oh)],elo:el,kit:d.kit,fk:d.fk,fps:d.fr?Math.round(d.fr/(d.ms/1000)):0,slow:d.fr?Math.round(100*d.slow/d.fr):0,cut,t:ln,k:kn,p:tr,tp:d.tp};
+  put(o).then(()=>{if(PN)paint()});if(test)T_.done(test)}
+
+// ---- the text that is copied
+const p2=n=>String(n).padStart(2,'0');
+function text(L){
+  const use=new Set();const sp=s=>(s.match(/[A-Z][a-z]/g)||[]).forEach(c=>use.add(c));
+  let dev='',body='';const tp={};
+  for(const o of L){sp(o.t);o.kit.concat(o.fk).forEach(c=>use.add(c));if(o.dev!==dev){dev=o.dev;body+='dev '+dev+'\n'}
+    const d=new Date(o.at),s=[o.t,o.k,o.p];if(o.loc)s.push(o.k2);
+    body+='='+o.n+' '+o.res+' '+o.sec+'s hp '+o.hp.join('-')+' vs '+o.opp.name+(o.net||o.loc?' (person)':' '+o.opp.elo)+(o.test?' test'+o.test:'')+' '+d.getDate()+'/'+(d.getMonth()+1)+' '+p2(d.getHours())+':'+p2(d.getMinutes())+' elo '+o.elo+' kit '+o.kit.join('')+' foe '+o.fk.join('')+' fps '+o.fps+' slow '+o.slow+(o.cut?' cut '+o.cut:'')+' len '+s.map(x=>x.length).join(',')+'\nt '+s[0]+'\nk '+s[1]+'\np '+s[2]+(o.loc?'\nj '+s[3]:'')+'\n';
+    for(const k in o.tp){const a=tp[k]||(tp[k]=[0,0,0,0,0,0]);o.tp[k].forEach((v,i)=>a[i]+=v)}}
+  const th=Object.keys(tp).map(k=>{const a=tp[k],x=a[1]/a[0],y=a[2]/a[0];return k+a[0]+':'+x.toFixed(0)+','+y.toFixed(0)+'~'+Math.sqrt(Math.max(0,a[3]/a[0]-x*x)).toFixed(0)+','+Math.sqrt(Math.max(0,a[4]/a[0]-y*y)).toFixed(0)+(a[5]?' out'+a[5]:'')}).join(' ');
+  return 'WDREAL1 '+L.length+' duels\n'+body+(th?'thumb '+th+'\n':'')+'spells '+[...use].filter(c=>NAME[c]).sort().map(c=>c+'='+NAME[c]).join(' ')+'\nend'}
+
+// ---- the test: ten fixed bots in a fixed order, the same on the phone and on the computer
+const T_={key:'wd_real_play_test',n:0,want:'',list:['mei','tomas','kess','thane','brann','briar','eldric','cassius','vesper','morvane'],
+  done(i){const a=document.getElementById('zz-again');if(a){a.textContent=i<10?'Next':'Results';T_.card=i}}};
+try{T_.n=+localStorage.getItem(T_.key)||0}catch(e){}
+const again=()=>{const a=document.getElementById('zz-again');if(a)a.textContent='Again';T_.card=0};
+function test(){const id=T_.list[T_.n%10],c=WD_CASTNOW().find(c=>c.id===id);if(!c)return;again();T_.want=id;WD_HUB.fight(c,()=>{T_.want='';again();word()})}
+const tw=document.createElement('div');tw.className='w o';tw.dataset.a='test';tw.style.cssText='bottom:calc(var(--b) + 125px*var(--k))';
+const word=()=>{tw.textContent='Test '+(T_.n%10+1)+' of 10'};word();
+document.getElementById('zz-end').addEventListener('click',e=>{if(!T_.card||!e.target.closest('#zz-again'))return;e.stopImmediatePropagation();e.preventDefault();const i=T_.card;ZZ_END.hide();WD_HUB.quit();if(i<10)test();else{again();word();WD_HUB.goto(()=>{WD_LEGACY.show();open()})}},true);
+
+// ---- two people on one keyboard have to know their keys: shown while the wizards bow, and in a pause
+const kc=document.createElement('style');kc.textContent=`#wdkeys{position:fixed;left:0;right:0;bottom:7vh;z-index:100025;display:flex;justify-content:space-between;padding:0 max(4vw,24px);pointer-events:none;opacity:0;transition:opacity .3s;color:rgba(236,233,226,.92);font:500 15px/1.75 "Avenir Next",Avenir,Futura,"Gill Sans","Segoe UI","Helvetica Neue",Arial,sans-serif;text-shadow:0 1px 8px rgba(0,0,0,.9)}#wdkeys.on{opacity:1}#wdkeys b{display:inline-block;min-width:7.2em;font-weight:500;color:#f6d38f}#wdkeys h4{margin:0 0 4px;font-size:14px;font-weight:500;letter-spacing:.3em}`;document.head.appendChild(kc);
+const kb=document.createElement('div');kb.id='wdkeys';kb.innerHTML=[['P1','T F G H','A D','W','Q','E','R'],['P2','Arrow keys','J L','I','U','O','Right Shift']].map(p=>'<div><h4>'+p[0]+'</h4>'+['Spells','Walk','Jump','Aegis','Dash','Basic Cast'].map((n,i)=>'<b>'+p[i+1]+'</b>'+n).join('<br>')+'</div>').join('');document.body.appendChild(kb);
+setInterval(()=>{let on=false;try{on=!!window.WD_KB2&&cls.contains('live')&&(state==='intro'||!!paused)}catch(e){}if(kb.classList.contains('on')!==on)kb.classList.toggle('on',on)},150);
+
+// ---- Legacy > Results
+const css=document.createElement('style');css.textContent=`#lgTapes{display:none!important}
+#wdres{position:fixed;inset:0;z-index:100040;background:#0d1119;color:rgba(236,233,226,.92);font-family:"Avenir Next",Avenir,Futura,"Gill Sans","Segoe UI","Helvetica Neue",Arial,sans-serif;font-weight:500;-webkit-font-smoothing:antialiased;user-select:none;-webkit-user-select:none;--l:max(28px,env(safe-area-inset-left));--r:max(28px,env(safe-area-inset-right));--k:1}
+@media (min-height:600px){#wdres{--k:1.3;--l:68px;--r:68px}}
+#wdres *{box-sizing:border-box}#wdres [data-a]{cursor:pointer;-webkit-tap-highlight-color:transparent}
+#wdres .hd{position:absolute;left:var(--l);right:var(--r);top:max(6px,env(safe-area-inset-top));height:calc(44px*var(--k));display:flex;align-items:center;justify-content:space-between;text-transform:uppercase;font-size:calc(14px*var(--k));letter-spacing:.3em}
+#wdres .hd div{font-size:calc(12px*var(--k));letter-spacing:.24em;height:100%;display:flex;align-items:center;padding-left:30px}
+#wdres .ls{position:absolute;left:var(--l);right:calc(var(--r) + 254px*var(--k));top:calc(54px*var(--k));bottom:0;overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;scrollbar-width:none;padding-bottom:max(20px,env(safe-area-inset-bottom));font-size:calc(13px*var(--k));font-variant-numeric:tabular-nums}
+#wdres .ls::-webkit-scrollbar{display:none}
+#wdres .g{display:flex;justify-content:space-between;align-items:center;height:calc(44px*var(--k));font-size:calc(12px*var(--k));letter-spacing:.2em;text-transform:uppercase;color:rgba(236,233,226,.66)}
+#wdres .g div{height:100%;display:flex;align-items:center;padding-left:26px;color:rgba(236,233,226,.92)}
+#wdres .r{display:grid;grid-template-columns:2.6em 3.6em minmax(0,1fr) 4em 6em;gap:0 8px;padding:7px 0;border-top:1px solid rgba(236,233,226,.12)}
+#wdres .r span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#wdres .r span:first-child{color:rgba(236,233,226,.5)}#wdres .r span:nth-child(n+4){text-align:right;color:rgba(236,233,226,.7)}
+#wdres .WON{color:#9fe0a8}#wdres .LOST{color:#f0a0a0}
+#wdres .sd{position:absolute;right:var(--r);bottom:max(28px,calc(env(safe-area-inset-bottom) + 8px));width:calc(214px*var(--k))}
+#wdres .p{font-size:calc(13px*var(--k));line-height:1.45;font-weight:400;margin-bottom:14px;color:rgba(236,233,226,.86)}
+#wdres .go{height:calc(66px*var(--k));display:flex;align-items:center;justify-content:center;border:2px solid #f4efdf;border-radius:3px;background:rgba(18,24,36,.5);font-size:calc(22px*var(--k));font-weight:400;letter-spacing:.24em;padding-left:.24em;text-transform:uppercase;box-shadow:0 0 26px rgba(214,226,255,.34),0 0 4px rgba(244,239,223,.5)}
+#wdres .go:active{background:#f4efdf;color:#141924}#wdres textarea{display:none;width:100%;height:calc(110px*var(--k));margin-bottom:12px;background:#0b0e14;color:#ece9e2;border:1px solid rgba(236,233,226,.4);font-size:16px;user-select:text;-webkit-user-select:text}`;document.head.appendChild(css);
+let PN=null,L=[],msg='',pick=null;const CK='wd_real_play_copied';
+const got=()=>{try{return JSON.parse(localStorage.getItem(CK)||'{}')}catch(e){return{}}},esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const packs=()=>{const m=new Map();for(const o of L){const i=Math.floor((o.n-1)/10);if(!m.has(i))m.set(i,[]);m.get(i).push(o)}return m};
+const span=i=>(i*10+1)+' to '+(i*10+10);
+function next(){const m=packs(),g=got();for(const [i,a] of m)if((g[i]||0)<a.length)return i;return m.size?[...m.keys()].pop():null}
+async function paint(){L=await all();if(!PN)return;const m=packs(),g=got(),i=next(),a=i===null?[]:m.get(i),fresh=i!==null&&(g[i]||0)<a.length;pick=i;
+  PN.querySelector('.ls').innerHTML=[...m].reverse().map(([j,a])=>'<div class="g">Duels '+span(j)+(a.length<10?' · '+a.length+' of 10':'')+'<div data-a="c" data-i="'+j+'">'+((g[j]||0)>=a.length?'Copied':'Copy')+'</div></div>'+a.slice().reverse().map(o=>'<div class="r"><span>'+o.n+'</span><span class="'+(o.loc?'':o.res)+'">'+(o.loc?'1v1':o.res[0]+o.res.slice(1).toLowerCase())+'</span><span>'+(o.loc?'Local, '+({WON:'P1 won',LOST:'P2 won',DRAW:'draw',LEFT:'left'})[o.res]:esc(o.opp.name))+'</span><span>'+o.sec+' s</span><span>'+o.hp.join(' : ')+'</span></div>').join('')).join('');
+  PN.querySelector('.go').style.display=i===null?'none':'';PN.querySelector('.go').textContent='Copy '+(a.length||'');
+  PN.querySelector('.p').textContent=msg||(i===null?'No duels yet. Every duel you play is written down here.':fresh?'Duels '+span(i)+(a.length<10?', '+a.length+' played so far':'')+'.':'All copied.')}
+async function copy(i){const a=packs().get(i);if(!a)return;const s=text(a),ta=PN.querySelector('textarea');let ok=false;ta.style.display='none';
+  try{await navigator.clipboard.writeText(s);ok=true}catch(e){try{ta.style.display='block';ta.value=s;ta.focus();ta.select();ta.setSelectionRange(0,s.length);ok=document.execCommand('copy');if(ok){ta.blur();ta.style.display='none'}}catch(x){}}
+  if(!ok){ta.style.display='block';ta.value=s;msg='The browser did not let us copy. Hold the text, Select all, Copy.';paint();return}
+  const g=got();g[i]=a.length;try{localStorage.setItem(CK,JSON.stringify(g))}catch(e){}msg='Copied '+a.length+(a.length>1?' duels':' duel')+'. Paste them to Claude.';paint()}
+function open(){if(PN)close();msg='';PN=document.createElement('div');PN.id='wdres';PN.innerHTML='<div class="hd">Results<div data-a="x">Legacy</div></div><div class="ls"></div><div class="sd"><textarea readonly></textarea><div class="p"></div><div class="go" data-a="go"></div></div>';document.body.appendChild(PN);
+  PN.addEventListener('click',e=>{e.stopPropagation();const b=e.target.closest('[data-a]');if(!b)return;if(b.dataset.a==='x')close();else copy(b.dataset.a==='go'?pick:+b.dataset.i)});paint()}
+function close(){if(PN){PN.remove();PN=null}}
+addEventListener('keydown',e=>{if(PN&&(e.key==='Escape'||e.key==='Enter')){e.stopImmediatePropagation();e.preventDefault();if(e.key==='Escape')close()}},true);
+(function btn(){const m=document.getElementById('lgMenu');if(!m){setTimeout(btn,300);return}const b=m.cloneNode(false);b.id='lgResults';b.textContent='Results';b.style.color='#ece9e2';m.parentNode.insertBefore(b,m);b.addEventListener('click',e=>{e.stopPropagation();open()})})();
+window.WD_REC={p2:heard2,all,text,open,close,test,get cur(){return D},T:T_,put};
+})();
+//# sourceURL=js/record/real-play.js
+__WD_SC_END__>
 __WD_SC_BEG__>// THE NIGHT'S FIXES (28 Dec 2026). Nothing here changes how the game looks or plays.
 (function(){
 'use strict';
