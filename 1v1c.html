@@ -15313,6 +15313,40 @@ FXF.unshift(t=>{if(FIELD.on)return fieldMarks(t,SCORCH,ICEP);for(const s of SCOR
 
 
 
+// HOLDFAST, new look: the ground itself takes hold of the boots. Drawing only; the hold, its 2.5 s and its stop are the game's own.
+// Flat in the true perspective (every point goes through prj), a strong yellow-green with a dark wet rim. The light draws in to the boots as the hold runs out.
+if(window.HF_ON===undefined)window.HF_ON=true;          // HF_ON=false in the console brings the old pool back, for comparison
+function hfOf(w){const q=w===A?pl:en;if(!window.HF_ON||!q||!(q.hfT>T))return null;const R=WD_HOLDFAST.cfg.root,left=q.hfT-T;if(left>R+.1||!w.J||!w.J.fL||!w.J.fR)return null;
+  const age=R-left,a=clamp(age/.22,0,1);return{u:clamp(left/R,0,1),age,up:1-Math.pow(1-a,3),out:clamp(left/.35,0,1),x:(w.J.fL.x+w.J.fR.x)/2,z:(w.J.fL.z+w.J.fR.z)/2}}
+const hfN=(i,s)=>{const n=Math.imul(i*374761+s*668265,1274126177)>>>0;return(n%10007)/10007};
+function hfRing(h,r,y,s){const P_=[];for(let i=0;i<26;i++){const a=i/26*6.2832,q=r*(.86+.16*Math.sin(a*3+s)+.1*Math.sin(a*5-s*2)+.03*Math.sin(h.age*3+i));P_.push(prj(v3(h.x+Math.cos(a)*q,y,h.z+Math.sin(a)*q)))}return P_}
+function hfPath(P_){const n=P_.length;g.beginPath();g.moveTo((P_[0].X+P_[n-1].X)/2,(P_[0].Y+P_[n-1].Y)/2);for(let i=0;i<n;i++){const a=P_[i],b=P_[(i+1)%n];g.quadraticCurveTo(a.X,a.Y,(a.X+b.X)/2,(a.Y+b.Y)/2)}g.closePath()}
+// behind the wizard: the wet, dark patch and the light down in it
+function hfBack(w){const h=hfOf(w);if(!h)return;const c=prj(v3(h.x,0,h.z));if(!c.v)return;const k=c.k,r=46*h.up;
+  g.save();g.globalAlpha=h.out;
+  hfPath(hfRing(h,r*1.16,0,1));g.fillStyle='rgba(10,13,7,.5)';g.fill();
+  hfPath(hfRing(h,r,0,1));g.fillStyle='rgba(104,120,0,.96)';g.fill();
+  hfPath(hfRing(h,r*.97,0,1));g.clip();
+  const L=r*(.4+.85*h.u)*k;g.translate(c.X,c.Y);g.scale(1,.11);const G_=g.createRadialGradient(0,0,0,0,0,L);G_.addColorStop(0,'rgba(232,255,20,1)');G_.addColorStop(.6,'rgba(200,224,0,.95)');G_.addColorStop(1,'rgba(150,170,0,0)');g.fillStyle=G_;g.fillRect(-L,-L,2*L,2*L);
+  g.restore()}
+// in front: the wet earth has climbed each boot and sits tight on it; ropes of it hang between boot and ground, thin in the middle, and pull as the body sways
+function hfRope(a,b,w,sag){const N=12,L=[],R=[],cx=a.X+(b.X-a.X)*.6,cy=a.Y+(b.Y-a.Y)*.22+sag;for(let i=0;i<=N;i++){const t=i/N,m=1-t,x=m*m*a.X+2*m*t*cx+t*t*b.X,y=m*m*a.Y+2*m*t*cy+t*t*b.Y,dx=m*(cx-a.X)+t*(b.X-cx),dy=m*(cy-a.Y)+t*(b.Y-cy),l=Math.hypot(dx,dy)||1,q=w*(.05+.5*t+.75*t*t*t);L.push([x-dy/l*q,y+dx/l*q]);R.push([x+dy/l*q,y-dx/l*q])}
+  g.beginPath();g.moveTo(L[0][0],L[0][1]);for(const p of L)g.lineTo(p[0],p[1]);for(let i=R.length;i--;)g.lineTo(R[i][0],R[i][1]);g.closePath();g.fill();
+  const E=L[6][1]<R[6][1]?L:R;return E}
+function hfFront(w){const h=hfOf(w);if(!h)return;const c=prj(v3(h.x,0,h.z));if(!c.v)return;const k=c.k,lit=h.u,sink=h.out*clamp(1-(((w===A?pl:en).h||0)-4)/24,0,1);if(sink<.02)return;g.save();          // caught in the air: the patch waits below and closes round the boots as they land
+  g.lineCap=g.lineJoin='round';
+  const F_=[w.J.fL,w.J.fR].sort((a,b)=>b.z-a.z),col=(a,b,t,al)=>'rgba('+a.map((v,i)=>Math.round(v+(b[i]-v)*t)).join(',')+','+al+')',LO=[120,138,0],HI=[222,246,10];
+  for(let j=0;j<2;j++){const f=F_[j],up=h.up*(.2+.8*sink),tug=Math.sin(h.age*5+j*2.1),q=(x,y,z=-6)=>prj(v3(f.x+x,y,f.z+z)),tp=q(0,13*up),bt=q(0,0);
+    const G_=g.createLinearGradient(0,tp.Y,0,bt.Y+1*k);G_.addColorStop(0,col(LO,HI,.45,1));G_.addColorStop(.5,col(LO,HI,.55+.3*lit,1));G_.addColorStop(1,col(LO,HI,.4+.6*lit,1));g.fillStyle=G_;
+    const E=[];for(let i=0;i<5;i++){const s=i%2?1:-1,gx=s*(15+5.5*i*(.6+.7*hfN(i+j*9,3)))*h.up,ty=(3.5+5*hfN(i+j*9,5))*up;E.push(hfRope(q(gx,0,-9+10*hfN(i,7)),q(s*4.5,ty+tug*.25),(1.7+1.1*hfN(i+j*4,11))*k*(.4+.6*sink),.6*k))}
+    // the coat on the boot: an uneven upper edge, wide and soft where it meets the ground
+    const T_0=[[-6.4,6],[-3.6,9.6],[-.8,7.6],[2,10.2],[4.6,8],[7.6,5.4]];
+    g.beginPath();const a=q(-15*h.up,0),b=q(16*h.up,0);g.moveTo(a.X,a.Y);const t0=q(T_0[0][0],T_0[0][1]*up);let m=q(-7.2,2.4*up);g.quadraticCurveTo(m.X,m.Y,t0.X,t0.Y);for(let i=1;i<T_0.length;i++){const p=q(T_0[i][0],T_0[i][1]*up),o=q(T_0[i-1][0],T_0[i-1][1]*up);g.bezierCurveTo((o.X+p.X)/2,o.Y,(o.X+p.X)/2,p.Y,p.X,p.Y)}m=q(8.8,2.2*up);g.quadraticCurveTo(m.X,m.Y,b.X,b.Y);g.quadraticCurveTo((a.X+b.X)/2,a.Y+3*k,a.X,a.Y);g.fill();
+    // wet light: along the ropes and down the front of the boot
+    g.strokeStyle='rgba(248,255,140,'+(.16+.5*lit)*sink+')';g.lineWidth=Math.max(.8,.5*k);for(const e of E){g.beginPath();e.forEach((p,i)=>i<2||i>10?0:i===2?g.moveTo(p[0],p[1]):g.lineTo(p[0],p[1]));g.stroke()}
+    for(const[x,y0,y1]of[[-2.6,7.4,3],[3,7,4]]){const u=q(x,y0*up),v=q(x-.4,y1*up);g.beginPath();g.moveTo(u.X,u.Y);g.quadraticCurveTo(u.X-.9*k,(u.Y+v.Y)/2,v.X,v.Y);g.stroke()}}
+  g.restore()}
+
 // =====================================================================================================================
 // DIRECTOR — state, stepping, seeking
 // =====================================================================================================================
@@ -16186,11 +16220,12 @@ function render(){
   else if(FIELD.on){fieldKept(hy);studioFireFloor();spellReflect(T_)}
   else{sky(hy);studioSkyGlow(hy);drawSkyBolts(T_,hy);studioFloor(hy);studioForeground();studioFireFloor();
   const LY_=window.WD_FARLAYERS!==false&&cv.width<=700;if(LY_){farLayer('ridge',3300,1600,studioRidge);farLayer('stones',1400,900,farStones)}else studioRidge();spellReflect(T_);}
-  for(const w of ALLW)if(visOf(w,T_)>.3)(FIELD.on?fieldShadow:shadow)(w);mk('arena');
+  for(const w of ALLW)if(visOf(w,T_)>.3){(FIELD.on?fieldShadow:shadow)(w);try{hfBack(w)}catch(e){WDH.errors++;WDH.last='holdfast: '+(e&&e.message||e)}}mk('arena');
   // solids, far to near
   const items=[];
   for(const w of ALLW){const vv=visOf(w,T_);if(vv<.02)continue;const z=toCam(w.J.pe||v3()).z;items.push({z,f:()=>{const _w=P_?performance.now():0;try{g.save();g.globalAlpha=vv;{const q_=w.J.pe?prj(w.J.pe):null;if(q_&&q_.v!==false&&isFinite(q_.X)){g.translate(q_.X,0);g.scale(1.09,1);g.translate(-q_.X,0)}}crispWiz(w,()=>{if(!wizLit(w,vv,T_)){let done_=false;if(window.WD_WIZDRAW){try{done_=WD_WIZDRAW(w,{J:w.J,C:w.C,prj,v3,g,k:cv.width/FW,FW,FH,t:T_,side:w===A?0:1})===true}catch(e){done_=false}}if(!done_)drawWiz(w,false)}});          /* WIZARD PARTS HOOK (2026-11-18): window.WD_WIZDRAW(w,ctx) draws a wizard itself and returns true; anything else falls back to the current drawing */g.restore();if(BONES)drawBones(w)}finally{if(P_)C_.wiz+=performance.now()-_w}}})}
   if(window.WD_WONWAND===true&&WFLY.from&&T_>=WFLY.t1&&A.J&&A.J.pe){items.push({z:toCam(A.J.pe).z+8,f:()=>drawWfly(T_,true)})}          /* the won wand is no longer held after it lands: it was painted through the winner's body (and always on your wizard, even when the bot won) */
+  for(const w of ALLW)if(visOf(w,T_)>.3)items.push({z:-49.5,f:()=>hfFront(w)});
   if(FIELD.on)for(const w of ALLW)if(visOf(w,T_)>.3&&!((w===A?pl:en).h>(WD_HUBFILM.a()>0?60:3)))items.push({z:-49,f:()=>fieldFeet(w)});
   for(const b of BRAZ){const z=toCam(v3(b.x,20,b.z)).z;items.push({z,f:()=>drawBrazStand(b)})}
   if(!BAKED_)for(const f of SOLIDF)f(items);
@@ -21606,7 +21641,8 @@ function stall0(){
   const lead=(N.advS-(N.advP||0))/2;
   if(lead>.75&&N.n-(N.skipAt||0)>=45){N.skipAt=N.n;N.advS-=1;N.st.stall++;return true}
   return false}
-N.koOK=function(){return !N.on||N.phase!=='live'||N.remLast>=N.n-1||N.koT!==null&&N.remLast>=N.koT};          // koT: the first tick of the knockout as it stands now; certain once every press up to it is known
+N.koOK=function(){if(N.on&&N.phase==='live'&&N.rbFrom!==null&&N.rbFrom<N.n&&(N.koT===null||N.rbFrom<=N.koT))return false;          // a late press is here but not played in yet: the fall may still be taken back
+  return !N.on||N.phase!=='live'||N.remLast>=N.n-1||N.koT!==null&&N.remLast>=N.koT};          // koT: the first tick of the knockout as it stands now; certain once every press up to it is known
 // the film's rewind request (set by a rollback, read once by liveTickOnce)
 N.takeRedo=function(){const r=N.redo;N.redo=null;return r};
 // ---- start
@@ -25241,7 +25277,7 @@ WD_SCHED.add('holdfast-draw',{owner:'spells',scenes:['fight'],tail:true,fn:()=>{
   const X=window.STUDIO_FX,A=X&&X.api;if(!A||!A.L||!A.L.front||!A.F)return;
   if(!G||G.destroyed){G=new PIXI.Graphics();A.L.front.addChild(G)}
   G.clear();const F=A.F();if(!F)return;
-  for(const w of[pl,en]){if(!stuck(w))continue;const left=w.hfT-T,u=left/HF.root,age=HF.root-left,grow=Math.min(1,age/.15),fade=Math.min(1,left/.3);
+  for(const w of[pl,en]){if(window.HF_ON||!stuck(w))continue;const left=w.hfT-T,u=left/HF.root,age=HF.root-left,grow=Math.min(1,age/.15),fade=Math.min(1,left/.3);
     const c=A.prj(F.mapP(w.x,0,0)),hi=A.prj(F.mapP(w.x,30,0));if(!c.v||!hi.v)continue;const k=c.k||1,rw=40*k*grow,hh=(c.Y-hi.Y)*grow;
     G.ellipse(c.X,c.Y,rw*1.35,rw*.34).fill({color:0x8a9a20,alpha:.55*fade});
     G.ellipse(c.X,c.Y-2*k,rw*1.15,rw*.26).fill({color:0xc8d84a,alpha:.75*fade});
@@ -30431,16 +30467,17 @@ const got=()=>{try{return JSON.parse(localStorage.getItem(CK)||'{}')}catch(e){re
 const packs=()=>{const m=new Map();for(const o of L){const i=Math.floor((o.n-1)/10);if(!m.has(i))m.set(i,[]);m.get(i).push(o)}return m};
 const span=i=>(i*10+1)+' to '+(i*10+10);
 function next(){const m=packs(),g=got();for(const [i,a] of m)if((g[i]||0)<a.length)return i;return m.size?[...m.keys()].pop():null}
-async function paint(){L=await all();if(!PN)return;const m=packs(),g=got(),i=next(),a=i===null?[]:m.get(i),fresh=i!==null&&(g[i]||0)<a.length;pick=i;
+async function paint(){L=await all();if(!PN)return;const m=packs(),g=got(),a=L.slice(-10),i=a.length?0:null;
   PN.querySelector('.ls').innerHTML=[...m].reverse().map(([j,a])=>'<div class="g">Duels '+span(j)+(a.length<10?' · '+a.length+' of 10':'')+'<div data-a="c" data-i="'+j+'">'+((g[j]||0)>=a.length?'Copied':'Copy')+'</div></div>'+a.slice().reverse().map(o=>'<div class="r"><span>'+o.n+'</span><span class="'+(o.loc?'':o.res)+'">'+(o.loc?'1v1':o.res[0]+o.res.slice(1).toLowerCase())+'</span><span>'+(o.loc?'Local, '+({WON:'P1 won',LOST:'P2 won',DRAW:'draw',LEFT:'left'})[o.res]:esc(o.opp.name))+'</span><span>'+o.sec+' s</span><span>'+o.hp.join(' : ')+'</span></div>').join('')).join('');
   PN.querySelector('.go').style.display=i===null?'none':'';PN.querySelector('.go').textContent='Copy '+(a.length||'');
-  PN.querySelector('.p').textContent=msg||(i===null?'No duels yet. Every duel you play is written down here.':fresh?'Duels '+span(i)+(a.length<10?', '+a.length+' played so far':'')+'.':'All copied.')}
-async function copy(i){const a=packs().get(i);if(!a)return;const s=text(a),ta=PN.querySelector('textarea');let ok=false;ta.style.display='none';
+  PN.querySelector('.p').textContent=msg||(i===null?'No duels yet. Every duel you play is written down here.':newest(a)+'.')}
+const newest=a=>{const d=o=>{const t=new Date(o.at);return t.getDate()+' '+['January','February','March','April','May','June','July','August','September','October','November','December'][t.getMonth()]},x=d(a[0]),y=d(a[a.length-1]);return(a.length>1?'Your newest '+a.length+' duels':'Your newest duel')+', '+(x===y?x:x+' to '+y)};
+async function copy(i){const big=i==='new',a=big?L.slice(-10):packs().get(i);if(!a||!a.length)return;const s=text(a),ta=PN.querySelector('textarea');let ok=false;ta.style.display='none';
   try{await navigator.clipboard.writeText(s);ok=true}catch(e){try{ta.style.display='block';ta.value=s;ta.focus();ta.select();ta.setSelectionRange(0,s.length);ok=document.execCommand('copy');if(ok){ta.blur();ta.style.display='none'}}catch(x){}}
   if(!ok){ta.style.display='block';ta.value=s;msg='The browser did not let us copy. Hold the text, Select all, Copy.';paint();return}
-  const g=got();g[i]=a.length;try{localStorage.setItem(CK,JSON.stringify(g))}catch(e){}msg='Copied '+a.length+(a.length>1?' duels':' duel')+'. Paste them to Claude.';paint()}
+  if(!big){const g=got();g[i]=a.length;try{localStorage.setItem(CK,JSON.stringify(g))}catch(e){}}msg='Copied '+a.length+(a.length>1?' duels':' duel')+(big?', '+newest(a).split(', ')[1]:'')+'. Paste them to Claude.';paint()}
 function open(){if(PN)close();msg='';PN=document.createElement('div');PN.id='wdres';PN.innerHTML='<div class="hd">Results<div data-a="x">Legacy</div></div><div class="ls"></div><div class="sd"><textarea readonly></textarea><div class="p"></div><div class="go" data-a="go"></div></div>';document.body.appendChild(PN);
-  PN.addEventListener('click',e=>{e.stopPropagation();const b=e.target.closest('[data-a]');if(!b)return;if(b.dataset.a==='x')close();else copy(b.dataset.a==='go'?pick:+b.dataset.i)});paint()}
+  PN.addEventListener('click',e=>{e.stopPropagation();const b=e.target.closest('[data-a]');if(!b)return;if(b.dataset.a==='x')close();else copy(b.dataset.a==='go'?'new':+b.dataset.i)});paint()}
 function close(){if(PN){PN.remove();PN=null}}
 addEventListener('keydown',e=>{if(PN&&(e.key==='Escape'||e.key==='Enter')){e.stopImmediatePropagation();e.preventDefault();if(e.key==='Escape')close()}},true);
 (function btn(){const m=document.getElementById('lgMenu');if(!m){setTimeout(btn,300);return}const b=m.cloneNode(false);b.id='lgResults';b.textContent='Results';b.style.color='#ece9e2';m.parentNode.insertBefore(b,m);b.addEventListener('click',e=>{e.stopPropagation();open()})})();
